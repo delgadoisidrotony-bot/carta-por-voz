@@ -638,6 +638,7 @@ window.CartaBridge={KEY,fmtDay,esc,say,hs,
   get:()=>({carta:{...clean(carta),taper:carta.taper??num(cfg.taper)},isSample,dirty}),
   setCarta:c=>{if(dirty&&!isSample)return false;carta=norm(c);isSample=false;render();renderEd();hs('Carta de hoy cargada',true);return true},
   useAsToday:c=>{snap();carta=norm(c);isSample=false;dirty=true;render();renderEd();queueSave()},
+  localUpdated:()=>load('dia:'+KEY)?.actualizado||0,
   onSave:null,remoteHistory:null};
 
 history();

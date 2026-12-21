@@ -71,9 +71,11 @@
   }
   B.onSave = () => { clearTimeout(pubT); pubT = setTimeout(publish, 700); };
   async function syncToday() {
-    const { data } = await sb.from('menus').select('carta').eq('fecha', B.KEY).maybeSingle();
-    if (data?.carta && B.setCarta(data.carta)) { lastPub = JSON.stringify(B.get().carta); return; }
-    publish();   // lo que hay en este celular pasa a ser la carta de hoy
+    const { data } = await sb.from('menus').select('carta,actualizado').eq('fecha', B.KEY).maybeSingle();
+    const local = B.get(), localT = B.localUpdated(), remoteT = data ? Date.parse(data.actualizado) : 0;
+    // Gana la versión más reciente: la de la nube (otro celular) o la de este celular
+    if (data?.carta && (local.isSample || remoteT >= localT) && B.setCarta(data.carta)) { lastPub = JSON.stringify(B.get().carta); return; }
+    publish();   // lo de este celular es más nuevo: pasa a ser la carta de hoy
   }
 
   /* ---------- Pedidos en tiempo real ---------- */
