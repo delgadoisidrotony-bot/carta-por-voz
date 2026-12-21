@@ -197,6 +197,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 .login h2{font:800 30px/1 var(--disp);margin:0 0 6px;color:light-dark(#713300,#f0b788)}
 .login p{color:var(--mute);margin:0 0 14px}
 .login input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px;margin-bottom:10px}
+.login input.pin{font-size:30px;letter-spacing:.5em;text-align:center;min-height:62px;font-weight:700}
 .vh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .vh h2{font:800 clamp(30px,4vw,42px)/1 var(--disp);margin:0;color:light-dark(#713300,#f0b788)}
 .vh p{margin:4px 0 0;color:var(--mute)}
@@ -245,13 +246,27 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 </style>
 
 <section class="view" id="v-login" hidden>
-  <div class="login">
+  <div class="login" id="pinBox">
     <h2>Entrar como dueño</h2>
-    <p>Para recibir pedidos, ver ventas y publicar la carta. Te enviamos un enlace a tu correo; ábrelo en este mismo navegador.</p>
-    <label for="lgMail" class="hint" style="display:block;margin:0 0 6px">Correo</label>
-    <input id="lgMail" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@gmail.com">
-    <button class="btn pri" id="lgBtn" style="width:100%">Enviarme el enlace</button>
-    <p class="msg" id="lgMsg" role="status" style="margin-top:12px"></p>
+    <p>Escribe tu PIN de 6 dígitos para recibir pedidos, ver ventas y publicar la carta.</p>
+    <label for="pinIn" class="hint" style="display:block;margin:0 0 6px">PIN</label>
+    <input id="pinIn" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••">
+    <button class="btn pri" id="pinBtn" style="width:100%">Entrar</button>
+    <p class="msg" id="pinMsg" role="status" style="margin-top:12px"></p>
+    <button class="add" id="toAct" style="margin-top:6px">¿Primera vez? Activar PIN</button>
+  </div>
+  <div class="login" id="actBox" hidden>
+    <h2>Activar PIN</h2>
+    <p>Solo se hace una vez. Usa el código de activación que te dieron y elige tu PIN de 6 dígitos.</p>
+    <label for="actCode" class="hint" style="display:block;margin:0 0 6px">Código de activación</label>
+    <input id="actCode" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="Ej.: 2A3A575E">
+    <label for="actPin" class="hint" style="display:block;margin:4px 0 6px">PIN nuevo (6 números)</label>
+    <input id="actPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••">
+    <label for="actPin2" class="hint" style="display:block;margin:4px 0 6px">Repite el PIN</label>
+    <input id="actPin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••">
+    <button class="btn pri" id="actBtn" style="width:100%">Activar y entrar</button>
+    <p class="msg" id="actMsg" role="status" style="margin-top:12px"></p>
+    <button class="add" id="toPin" style="margin-top:6px">Ya tengo PIN</button>
   </div>
 </section>
 
@@ -283,6 +298,14 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
   <div class="vh"><div><h2>Mesas y códigos QR</h2><p>Imprime y pega cada código en su mesa. El cliente lo escanea con la cámara, ve la carta de hoy y su pedido te llega con el número de mesa. El código <b>Para llevar</b> es para el mostrador, WhatsApp o redes: el cliente deja su nombre y celular.</p></div>
     <div class="row noprint" style="margin:0"><button class="btn pri" id="printQR">Imprimir los QR</button></div></div>
   <div class="qrs" id="qrs"></div>
+  <details class="noprint" style="margin-top:26px;max-width:460px">
+    <summary>Cambiar PIN de dueño</summary>
+    <div class="f"><label for="cpOld">PIN actual</label><input id="cpOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <div class="f"><label for="cpNew">PIN nuevo (6 números)</label><input id="cpNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <button class="btn pri" id="cpBtn2" style="margin-top:12px">Cambiar PIN</button>
+    <p class="msg" id="cpMsg" role="status"></p>
+    <p class="hint">Al cambiarlo, los demás celulares tendrán que volver a entrar.</p>
+  </details>
 </section>
 
 <style>

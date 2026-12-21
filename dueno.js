@@ -24,6 +24,7 @@
     $('v-carta').hidden = v !== 'carta'; $('pubBar').style.display = v === 'carta' ? '' : 'none';
     ['pedidos', 'ventas', 'mesas'].forEach(x => $('v-' + x).hidden = v !== x || needAuth);
     $('v-login').hidden = !needAuth;
+    if (needAuth && !route._pc) { route._pc = 1; sb.rpc('pin_configurado').then(({ data }) => { if (data === false) { $('pinBox').hidden = true; $('actBox').hidden = false; } }); }
     if (!needAuth) { if (v === 'ventas') loadSales(); if (v === 'mesas') loadQR(); if (v === 'pedidos') seen(); }
     if (v !== 'carta') scrollTo({ top: 0 });
   }
@@ -32,30 +33,76 @@
   /* ---------- Sesión ---------- */
   function pubBar(state) {
     const el = $('pubBar'); el.hidden = false;
-    if (state === 'out') el.innerHTML = '<div class="box" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px"><span style="flex:1">La carta solo está en este celular. <b>Entra como dueño</b> para publicarla en las mesas y recibir pedidos.</span><a class="btn pri" href="#pedidos" style="display:inline-flex;align-items:center;text-decoration:none;flex:none">Entrar</a></div>';
-    else if (state === 'noowner') el.innerHTML = '<div class="box" style="padding:14px 18px">Este correo no está autorizado como dueño. Pide que lo agreguen o entra con el correo del restaurante.</div>';
+    if (state === 'out') el.innerHTML = '<div class="box" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px"><span style="flex:1">La carta solo está en este celular. <b>Entra con tu PIN</b> para publicarla en las mesas y recibir pedidos.</span><a class="btn pri" href="#pedidos" style="display:inline-flex;align-items:center;text-decoration:none;flex:none">Entrar</a></div>';
+    else if (state === 'noowner_unused') el.innerHTML = '<div class="box" style="padding:14px 18px">Este correo no está autorizado como dueño. Pide que lo agreguen o entra con el correo del restaurante.</div>';
     else el.innerHTML = `<div class="box" style="display:flex;align-items:center;gap:10px;padding:12px 18px"><span style="width:10px;height:10px;border-radius:50%;background:#2f8f57;flex:none"></span><span id="pubTxt" style="flex:1">${esc(state)}</span></div>`;
   }
   let lastUid;
   async function onSession(session) {
     const uid = session?.user?.id || null; if (uid === lastUid) return; lastUid = uid;
     user = session?.user || null;
-    $('acct').hidden = false; $('acct').textContent = user ? 'Salir' : 'Entrar';
-    if (!user) { owner = false; pubBar('out'); B.remoteHistory = null; stopLive(); route(); return; }
-    const { data } = await sb.rpc('es_dueno'); owner = !!data;
-    if (!owner) { pubBar('noowner'); route(); return; }
+    await checkOwner();
+  }
+  async function checkOwner() {
+    let ok = false;
+    if (user) { const { data } = await sb.rpc('es_dueno'); ok = !!data; }
+    owner = ok; $('acct').hidden = false; $('acct').textContent = owner ? 'Salir' : 'Entrar';
+    if (!owner) { pubBar('out'); B.remoteHistory = null; stopLive(); route(); return; }
     pubBar('Conectado. Las mesas ven la carta de hoy.');
     await syncToday(); startLive(); B.remoteHistory = renderHistory; renderHistory(); route();
   }
-  $('acct').onclick = async () => { if (user) { await sb.auth.signOut(); } else location.hash = '#pedidos'; };
-  $('lgBtn').onclick = async () => {
-    const email = $('lgMail').value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('lgMsg').textContent = 'Escribe un correo válido.'; return; }
-    $('lgBtn').disabled = true; $('lgMsg').textContent = 'Enviando…';
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
-    $('lgBtn').disabled = false;
-    $('lgMsg').textContent = error ? (/rate|seconds/i.test(error.message) ? 'Espera un minuto antes de pedir otro enlace.' : 'No se pudo enviar: ' + error.message)
-      : `Listo. Revisa ${email} (también en Spam) y toca el enlace desde este celular.`;
+  $('acct').onclick = async () => {
+    if (!owner) { location.hash = '#pedidos'; return; }
+    try { await sb.rpc('salir_dueno'); } catch {}
+    await sb.auth.signOut(); lastUid = undefined; user = null; await checkOwner(); location.hash = '#carta';
+  };
+  // Cada celular entra con una sesión anónima; el PIN la convierte en sesión de dueño
+  async function ensureSession() {
+    const { data } = await sb.auth.getSession(); if (data.session) { user = data.session.user; lastUid = user.id; return true; }
+    const { data: d2, error } = await sb.auth.signInAnonymously(); if (error) return false;
+    user = d2.user; lastUid = user.id; return true;
+  }
+  const pinOk = v => /^[0-9]{6}$/.test(v);
+  async function entrar() {
+    const pin = $('pinIn').value.trim(); const m = $('pinMsg');
+    if (!pinOk(pin)) { m.textContent = 'El PIN tiene 6 números.'; return; }
+    $('pinBtn').disabled = true; m.textContent = 'Verificando…';
+    try {
+      if (!await ensureSession()) throw new Error('Sin conexión. Revisa tu internet.');
+      const { data, error } = await sb.rpc('entrar_con_pin', { p_pin: pin });
+      if (error) throw error;
+      if (!data) { m.textContent = 'PIN incorrecto.'; $('pinIn').value = ''; $('pinIn').focus(); return; }
+      $('pinIn').value = ''; m.textContent = ''; await checkOwner();
+    } catch (e) { m.textContent = e.message || 'No se pudo entrar.'; }
+    finally { $('pinBtn').disabled = false; }
+  }
+  $('pinBtn').onclick = entrar;
+  $('pinIn').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) entrar(); });
+  $('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+  $('toAct').onclick = () => { $('pinBox').hidden = true; $('actBox').hidden = false; $('actCode').focus(); };
+  $('toPin').onclick = () => { $('actBox').hidden = true; $('pinBox').hidden = false; $('pinIn').focus(); };
+  ['actPin', 'actPin2', 'cpOld', 'cpNew'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }));
+  $('actBtn').onclick = async () => {
+    const code = $('actCode').value.trim().toUpperCase(), p1 = $('actPin').value, p2 = $('actPin2').value, m = $('actMsg');
+    if (!code) { m.textContent = 'Escribe el código de activación.'; return; }
+    if (!pinOk(p1)) { m.textContent = 'El PIN debe tener 6 números.'; return; }
+    if (p1 !== p2) { m.textContent = 'Los dos PIN no coinciden.'; return; }
+    $('actBtn').disabled = true; m.textContent = 'Activando…';
+    try {
+      const { error } = await sb.rpc('configurar_pin', { p_codigo: code, p_pin: p1 }); if (error) throw error;
+      if (!await ensureSession()) throw new Error('Sin conexión.');
+      const { data } = await sb.rpc('entrar_con_pin', { p_pin: p1 });
+      ['actCode', 'actPin', 'actPin2'].forEach(id => $(id).value = '');
+      m.textContent = ''; $('actBox').hidden = true; $('pinBox').hidden = false;
+      if (data) await checkOwner();
+    } catch (e) { m.textContent = e.message || 'No se pudo activar.'; }
+    finally { $('actBtn').disabled = false; }
+  };
+  $('cpBtn2').onclick = async () => {
+    const a = $('cpOld').value, n = $('cpNew').value, m = $('cpMsg');
+    if (!pinOk(a) || !pinOk(n)) { m.textContent = 'Ambos PIN deben tener 6 números.'; return; }
+    const { error } = await sb.rpc('cambiar_pin', { p_actual: a, p_nuevo: n });
+    m.textContent = error ? error.message : 'PIN cambiado.'; if (!error) { $('cpOld').value = ''; $('cpNew').value = ''; }
   };
   sb.auth.onAuthStateChange((_e, session) => { setTimeout(() => onSession(session), 0); });
 
