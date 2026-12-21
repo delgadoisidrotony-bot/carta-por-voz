@@ -210,6 +210,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 </style>
 <div class="ov" id="ov" role="dialog" aria-label="Imagen de la carta"><img id="ovImg" alt="Carta del día"><p>Mantén presionada la imagen para guardarla o compartirla.</p><button class="btn" id="ovClose" style="background:#fff;color:#111">Cerrar</button></div>
 
+<script src="parser.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -362,6 +363,9 @@ Operaciones posibles en "ops":
 
 Reglas:
 - Solo conviertes la frase NUEVA. Lo anotado se conserva siempre; nunca lo vuelvas a agregar. Si un plato ya anotado se menciona con otro precio, usa update.
+- La frase viene SIN puntuación. Separa bien los platos: "sopa gelatina" son DOS platos (Sopa, Gelatina); "lomo saltado", "arroz chaufa", "pollo a la parrilla con menestra" o "chicharrón de pota con frejoles" son UN solo plato. Las palabras unidas por "con", "de", "a la", "al", "a lo" forman un mismo plato. "Agrega/añade/pon/también hay" no forman parte del nombre.
+- Sopas, gelatina, mazamorra, ensaladas, papa a la huancaína, causa y tequeños sin precio van a entradas.
+- Para quitar o cambiar usa el nombre exacto como está anotado aunque el dueño diga solo una parte ("quita el lomo" → "Lomo saltado").
 - Corrige palabras mal reconocidas por el plato peruano más probable, con tildes, solo la primera letra en mayúscula ("lomo salteado"→"Lomo saltado", "igado"→"Hígado", "frijoles"→"frejoles", "bróster"→"broster", "chicharrón de bota"→"Chicharrón de pota", "pacha manca"→"Pachamanca", "a la cuvana"→"Arroz a la cubana"). El acompañamiento va dentro del nombre ("Milanesa con papas fritas").
 - Precios en soles como número: "ocho"→8, "nueve cincuenta"/"nueve con cincuenta"→9.5.
 - Un segundo sin precio en la frase usa precio_actual del contexto. Si la frase solo anuncia un precio ("ahora los de ocho", "a diez soles") no agregues nada: devuelve ops vacío y el nuevo precio_actual.
@@ -378,44 +382,13 @@ Frase NUEVA:
 """${text}"""`;
 }
 
-const W={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50};
-function wordsPrice(p){const ws=p.split(' ');const i=ws.findIndex(w=>W[w]!=null);if(i<0)return null;let v=W[ws[i]];const r=ws.slice(i+1).filter(w=>w!=='con'&&w!=='y');if(r[0]&&W[r[0]]>=10&&W[r[0]]%10===0)v+=W[r[0]]/100;return{v,name:ws.slice(0,i).join(' ')}}
-const CMD=/^(quita|quitale|saca|borra|elimina|ya no hay|cambia|sube|baja|nueva carta|empez|borra todo)/;
-/* traducción local (instantánea y de respaldo): frase → operaciones */
-function localOps(text){
-  const ops=[],c={...ctx};const t=plain(text);
-  if(/nueva carta|empez\w* de (cero|nuevo)|borra todo/.test(t))return{ops:[{op:'clear'}],ctx:c};
-  const tm=t.match(/taper\D*?(\d+(?:[ .]\d+)?|un|uno|dos)\b(?:\s*(cincuenta))?/);
-  if(tm){ops.push({op:'taper',precio:(num(W[tm[1]]??tm[1].replace(' ','.'))||0)+(tm[2]?.5:0)});return{ops,ctx:c}}
-  const rm=t.match(/^(?:quita(?:le)?|saca|borra|elimina|ya no hay)\s+(?:el |la |los |las )?(.+)/);
-  if(rm){ops.push({op:'remove',nombre:rm[1]});return{ops,ctx:c}}
-  for(const ch of text.split(/[\n;:.]+|,(?!\d)|\by\b/i)){
-    let p=plain(ch);if(!p)continue;
-    if(/entrad/.test(p)){c.seccion='entradas';p=p.replace(/.*entradas?/,'').trim()}
-    if(/segund|menu/.test(p)){c.seccion='segundos';p=p.replace(/.*(segundos?|menu)( a| de)?/,'').trim()}
-    const sm=p.match(/(bebidas?|refrescos?|postres?)/);if(sm){c.seccion='otros';c.sub=cap(sm[1].replace(/s$/,''))+'s';p=p.replace(/.*(bebidas?|refrescos?|postres?)/,'').trim()}
-    let price=null;
-    const NW=Object.keys(W).sort((x,y)=>y.length-x.length).join('|');
-    const lead=p.match(new RegExp('^(?:ahora\\s+)?(?:(?:los|las)\\s+)?(?:de\\s+|a\\s+)?(\\d+(?:[.,]\\d{1,2})?|'+NW+')(?:\\s+(?:con\\s+)?(cincuenta|veinte|treinta|cuarenta|diez))?(?:\\s+soles?)?(?:\\s+(.+))?$'));
-    if(lead&&(/^(ahora|los|las|de|a)\b/.test(p)||/^\d/.test(p))){price=(num(W[lead[1]]??lead[1])||0)+(lead[2]?W[lead[2]]/100:0);p=lead[3]||''}
-    else{const dm=p.match(/(\d+(?:[.,]\d{1,2})?)/);
-    if(dm){price=num(dm[1]);p=p.replace(dm[0],'')}else{const w=wordsPrice(p);if(w){price=w.v;p=w.name}}}
-    p=p.replace(/\b(ahora|los|las|de|a|soles?|cuesta|precio|el|la)\s*$/g,'').replace(/^(ahora )?(los |las )?(de |a )?/,'').trim();
-    p=p.replace(/\b(a|soles?)$/,'').trim();
-    if(price!=null&&c.seccion==='entradas')c.seccion='segundos';
-    if(price!=null&&!p){c.precio=price;continue}
-    if(!p||p.length<3)continue;
-    if(c.seccion==='entradas')ops.push({op:'add',seccion:'entradas',nombre:cap(p)});
-    else if(c.seccion==='otros')ops.push({op:'add',seccion:'otros',sub:c.sub,nombre:cap(p),precio:price});
-    else{if(price!=null)c.precio=price;ops.push({op:'add',seccion:'segundos',nombre:cap(p),precio:price??c.precio})}
-  }
-  return{ops,ctx:c};
-}
+/* El intérprete vive en parser.js (CartaParser). Aquí solo se conecta con la carta. */
+const allNames=()=>['segundos','entradas','otros'].flatMap(s=>carta[s].filter(o=>!o.pv).map(o=>o.nombre));
+function localOps(text){const r=CartaParser.parse(text,{precio:ctx.precio,seccion:ctx.seccion,sub:ctx.sub},allNames());return{ops:r.ops,ctx:{...ctx,...r.ctx}}}
 function find(name,secs=['segundos','entradas','otros']){
-  const n=plain(name);if(!n)return null;
-  for(const s of secs){const i=carta[s].findIndex(o=>!o.pv&&plain(o.nombre)===n);if(i>=0)return{s,i}}
-  for(const s of secs){const i=carta[s].findIndex(o=>!o.pv&&(plain(o.nombre).includes(n)||n.includes(plain(o.nombre))));if(i>=0)return{s,i}}
-  return null;
+  let best=null;
+  for(const s of secs){const list=carta[s].map(o=>o.pv?'':o.nombre);const b=CartaParser.best(name,list);if(b&&(!best||b.s>best.sc))best={s,i:b.i,sc:b.s}}
+  return best;
 }
 function apply(ops,pvId){
   let n=0;
@@ -424,11 +397,11 @@ function apply(ops,pvId){
     if(o.op==='clear'){carta=EMPTY();n++;continue}
     if(o.op==='taper'){const v=num(o.precio);if(v!=null){carta.taper=v;n++}continue}
     if(o.op==='remove'){const f=find(o.nombre);if(f){carta[f.s].splice(f.i,1);n++}continue}
-    if(o.op==='update'){const f=find(o.nombre);if(f){const it=carta[f.s][f.i];if(o.nuevo_nombre)it.nombre=cap(o.nuevo_nombre);if(o.precio!=null&&'precio' in it)it.precio=num(o.precio);n++}continue}
+    if(o.op==='update'){const f=find(o.nombre);if(f){const it=carta[f.s][f.i];if(o.nuevo_nombre)it.nombre=cap(o.nuevo_nombre);if(o.precio!=null&&'precio' in it)it.precio=num(o.precio);n++}else if(o.precio!=null&&o.nombre){carta.segundos.push({nombre:cap(o.nombre),precio:num(o.precio),detalle:''});n++}continue}
     if(o.op==='add'){
       const s=['entradas','segundos','otros'].includes(o.seccion)?o.seccion:'segundos';const nombre=cap(o.nombre);if(!nombre)continue;
       const f=pvId?null:find(nombre,[s]);
-      if(f&&plain(carta[s][f.i].nombre)===plain(nombre)){if(s!=='entradas'&&o.precio!=null){carta[s][f.i].precio=num(o.precio);n++}continue}
+      if(f&&f.sc>=0.85){if(s!=='entradas'&&o.precio!=null){carta[s][f.i].precio=num(o.precio);n++}continue}
       const it=s==='entradas'?{nombre,detalle:''}:s==='segundos'?{nombre,precio:num(o.precio),detalle:''}:{seccion:cap(o.sub||'Bebidas'),nombre,precio:num(o.precio)};
       if(pvId)it.pv=pvId;carta[s].push(it);n++;
     }
@@ -451,7 +424,7 @@ function processPhrase(text,live){
   text=String(text||'').trim();if(!text)return;
   if(isSample){snap();carta=EMPTY();isSample=false}
   const id=++seq,li=logAdd(text);
-  if(live&&!CMD.test(plain(text))){const loc=localOps(text);if(apply(loc.ops.filter(o=>o.op==='add'),id))refresh()}
+  if(live){const loc=localOps(text);if(apply(loc.ops.filter(o=>o.op==='add'),id))refresh()}
   queue=queue.then(async()=>{
     let res=null;
     if(cfg.key){try{res=await askClaude(opsPrompt(text))}catch(e){if(e.status===401){say('La clave de Claude no es válida. Revísala en Ajustes.');}}}
