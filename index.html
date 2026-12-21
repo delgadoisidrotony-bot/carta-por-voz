@@ -394,8 +394,12 @@ function localOps(text){
     if(/entrad/.test(p)){c.seccion='entradas';p=p.replace(/.*entradas?/,'').trim()}
     if(/segund|menu/.test(p)){c.seccion='segundos';p=p.replace(/.*(segundos?|menu)( a| de)?/,'').trim()}
     const sm=p.match(/(bebidas?|refrescos?|postres?)/);if(sm){c.seccion='otros';c.sub=cap(sm[1].replace(/s$/,''))+'s';p=p.replace(/.*(bebidas?|refrescos?|postres?)/,'').trim()}
-    let price=null;const dm=p.match(/(\d+(?:[.,]\d{1,2})?)/);
-    if(dm){price=num(dm[1]);p=p.replace(dm[0],'')}else{const w=wordsPrice(p);if(w){price=w.v;p=w.name}}
+    let price=null;
+    const NW=Object.keys(W).sort((x,y)=>y.length-x.length).join('|');
+    const lead=p.match(new RegExp('^(?:ahora\\s+)?(?:(?:los|las)\\s+)?(?:de\\s+|a\\s+)?(\\d+(?:[.,]\\d{1,2})?|'+NW+')(?:\\s+(?:con\\s+)?(cincuenta|veinte|treinta|cuarenta|diez))?(?:\\s+soles?)?(?:\\s+(.+))?$'));
+    if(lead&&(/^(ahora|los|las|de|a)\b/.test(p)||/^\d/.test(p))){price=(num(W[lead[1]]??lead[1])||0)+(lead[2]?W[lead[2]]/100:0);p=lead[3]||''}
+    else{const dm=p.match(/(\d+(?:[.,]\d{1,2})?)/);
+    if(dm){price=num(dm[1]);p=p.replace(dm[0],'')}else{const w=wordsPrice(p);if(w){price=w.v;p=w.name}}}
     p=p.replace(/\b(ahora|los|las|de|a|soles?|cuesta|precio|el|la)\s*$/g,'').replace(/^(ahora )?(los |las )?(de |a )?/,'').trim();
     p=p.replace(/\b(a|soles?)$/,'').trim();
     if(price!=null&&c.seccion==='entradas')c.seccion='segundos';
@@ -464,19 +468,33 @@ $('dict').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.prev
 
 /* ---------- micrófono ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,listening=false,want=false;
-function mkRec(){
-  const r=new SR();r.lang='es-PE';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
-  r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){$('live').textContent='';processPhrase(x[0].transcript,true)}else interim+=x[0].transcript}if(interim)$('live').textContent=interim};
-  r.onstart=()=>micUI(true);
-  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;$('kbHint').hidden=false;say('Sin permiso de micrófono: actívalo en el navegador o usa el dictado del teclado.')}};
-  r.onend=()=>{$('live').textContent='';if(want){try{r.start();return}catch{}}micUI(false)};
-  return r;
+/* Micrófono robusto: una frase por sesión de reconocimiento y reinicio automático.
+   Si el navegador nunca marca la frase como final (iPhone, algunos Android),
+   se agrega lo escuchado tras 1,3 s de silencio o al cortarse el reconocimiento. */
+let rec=null,listening=false,want=false,pending='',done=false,silT=null,errs=0;
+function commit(){clearTimeout(silT);const t=pending.trim();pending='';$('live').textContent='';if(t&&!done){done=true;processPhrase(t,true)}}
+function startRec(){
+  rec=new SR();rec.lang='es-PE';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+  pending='';done=false;
+  rec.onstart=()=>micUI(true);
+  rec.onresult=e=>{
+    let t='',fin=false;for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}
+    if(done)return;pending=t;$('live').textContent=t;errs=0;
+    if(fin){commit();try{rec.stop()}catch{}}else{clearTimeout(silT);silT=setTimeout(()=>{commit();try{rec.stop()}catch{}},1300)}
+  };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;$('kbHint').hidden=false;say('El navegador no dio permiso al micrófono. Actívalo en los permisos del sitio o usa el micrófono del teclado.')}
+    else if(e.error==='network'){errs++;say('El dictado necesita internet. Revisa tu conexión.')}
+    else if(e.error==='audio-capture'){want=false;say('No se detecta micrófono en este equipo.')}
+    else if(e.error!=='no-speech'&&e.error!=='aborted')errs++;
+  };
+  rec.onend=()=>{commit();if(want&&errs<4){setTimeout(()=>{if(!want)return;try{startRec()}catch{want=false;micUI(false);say('Toca el micrófono para seguir dictando.')}},120);return}want=false;micUI(false)};
+  rec.start();
 }
 $('micBtn').onclick=()=>{
-  if(!SR){$('kbHint').hidden=false;$('dict').focus();return}
-  if(listening||want){want=false;rec?.stop();micUI(false);return}
-  want=true;rec=rec||mkRec();try{rec.start()}catch{}
+  if(!SR){$('kbHint').hidden=false;$('dict').focus();say('Este navegador no tiene dictado por voz. Usa Chrome (Android) o Safari (iPhone), o el micrófono del teclado.');return}
+  if(want){want=false;try{rec?.stop()}catch{}return}
+  want=true;errs=0;try{startRec()}catch{want=false;micUI(false);say('No se pudo iniciar el micrófono. Toca de nuevo.')}
 };
 function micUI(on){listening=on;$('micBtn').classList.toggle('on',on);$('micBtn').setAttribute('aria-label',on?'Detener dictado':'Empezar a dictar');$('micTitle').textContent=on?'Te escucho… sigue dictando':'Dicta la carta de hoy'}
 
