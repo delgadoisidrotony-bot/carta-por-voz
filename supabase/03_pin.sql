@@ -30,7 +30,7 @@ if p_pin !~ '^[0-9]{6}$' then raise exception 'El PIN debe tener 6 números.'; e
 if not exists (select 1 from canales c where c.id = 'activacion' and c.token = translate(upper(regexp_replace(coalesce(p_codigo, ''), '[^A-Za-z0-9]', '', 'g')), 'O', '0')) then raise exception 'Código de activación no válido.'; end if;
 insert into ajustes (clave, valor) values ('pin_hash', crypt(p_pin, gen_salt('bf', 10))) on conflict (clave) do update set valor = excluded.valor;
 delete from canales where id = 'activacion';
-delete from sesiones_dueno;
+delete from sesiones_dueno where uid is not null;
 return true;
 end $$;
 
