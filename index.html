@@ -37,14 +37,31 @@ button{cursor:pointer}
   <div class="brand"><b id="hName">PRÍNCIPE</b><span>carta por voz</span></div>
   <span class="pill" id="hDate">Hoy</span>
   <span class="pill" id="hSave">Sin guardar</span>
+  <button class="pill acct" id="acct" hidden>Entrar</button>
 </header>
+<style>
+.tabs{position:sticky;top:0;z-index:4;display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,calc((100% - 1240px)/2));background:light-dark(#f7f2ec,#1a1715);border-bottom:1px solid var(--line)}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;color:var(--mute);text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--br);color:#fbeee3}
+.tabs .bdg{min-width:22px;height:22px;border-radius:99px;background:#dd8236;color:#fff;font-size:12px;display:inline-grid;place-items:center;padding:0 6px}
+.acct{background:none;color:inherit;cursor:pointer;font:inherit;font-size:13px}
+.view{max-width:1240px;margin:0 auto;padding:20px 16px 120px}
+[hidden]{display:none!important}
+</style>
+<nav class="tabs" aria-label="Secciones">
+  <a href="#carta" data-v="carta" aria-current="page">Carta</a>
+  <a href="#pedidos" data-v="pedidos">Pedidos <span class="bdg" id="bdgNew" hidden>0</span></a>
+  <a href="#ventas" data-v="ventas">Ventas</a>
+  <a href="#mesas" data-v="mesas">Mesas y QR</a>
+</nav>
+<div id="pubBar" class="view" style="padding-bottom:0" hidden></div>
 
 <style>
 .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mic prev" "ed prev";gap:20px;max-width:1240px;margin:0 auto;padding:20px 16px 120px;align-items:start}
 .box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
 @media(max-width:880px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"mic" "prev" "ed"}}
 </style>
-<main class="app">
+<main class="app" id="v-carta">
 
 <style>
 .mic{grid-area:mic}
@@ -176,6 +193,90 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 </main>
 
 <style>
+.login{max-width:460px;margin:30px auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.login h2{font:800 30px/1 var(--disp);margin:0 0 6px;color:light-dark(#713300,#f0b788)}
+.login p{color:var(--mute);margin:0 0 14px}
+.login input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px;margin-bottom:10px}
+.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.vh h2{font:800 clamp(30px,4vw,42px)/1 var(--disp);margin:0;color:light-dark(#713300,#f0b788)}
+.vh p{margin:4px 0 0;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;color:var(--mute)}
+.chips button[aria-pressed=true]{background:var(--br);color:#fbeee3;border-color:var(--br)}
+.orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.oc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;border-top:8px solid #dd8236;animation:in .3s ease-out}
+.oc.preparando{border-top-color:#c0662a}.oc.entregado{border-top-color:#2f8f57;opacity:.8}.oc.cancelado{border-top-color:#999;opacity:.6}
+.oc .t{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.oc .m{font:800 34px/1 var(--disp);color:light-dark(#713300,#f0b788)}
+.oc .m small{font:600 13px var(--sans);color:var(--mute);display:block}
+.oc .h{font-size:13px;color:var(--mute);text-align:right}
+.oc ul{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.oc li{display:flex;gap:10px;font-size:16px}.oc li b{min-width:26px}.oc li span{flex:1}.oc li i{font-style:normal;color:var(--mute);font-size:14px}
+.oc .nt{background:light-dark(#fff4e3,#2a2018);border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 10px}
+.oc .tag{display:inline-block;background:#b2511a;color:#fff;border-radius:99px;font-size:12px;padding:2px 9px;margin-left:6px;vertical-align:3px}
+.oc .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.oc .ft b{font-size:18px}
+.oc .acts{display:flex;gap:6px;flex-wrap:wrap}
+.oc .acts button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.oc .acts .go{background:var(--br);color:#fbeee3;border-color:var(--br)}
+.empty2{text-align:center;color:var(--mute);padding:50px 10px;border:2px dashed var(--line);border-radius:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--br);color:#fbeee3;border-radius:18px;padding:16px}
+.kpi:nth-child(2){background:#b2511a}.kpi:nth-child(3){background:#dd8236}
+.kpi small{display:block;font-size:13px;opacity:.85}.kpi b{display:block;font:800 36px/1.05 var(--disp);margin-top:4px}
+.sales{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 16px}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) 60px 80px 90px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sr:last-child{border-bottom:0}.sr.h{font-size:12px;color:var(--mute);font-weight:600}
+.sr .n{position:relative}.sr .bar{height:6px;border-radius:3px;background:#dd8236;margin-top:5px}
+.sr span:not(.n){text-align:right}
+@media(max-width:520px){.sr{grid-template-columns:minmax(0,1fr) 44px 76px}.sr .pu{display:none}}
+.dpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dpick input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px}
+.qr{background:#fef2e6;color:#1c1916;border-radius:18px;padding:16px;text-align:center;border:3px dashed #2a211a;break-inside:avoid}
+.qr .mn{font:800 40px/1 'League Spartan',sans-serif;color:#713300}
+.qr .mn small{display:block;font:600 13px 'Lexend',sans-serif;color:#7a6b5e;margin-bottom:2px}
+.qr svg{width:100%;max-width:180px;height:auto;margin:10px auto 6px;display:block;background:#fff;border-radius:10px;padding:8px}
+.qr p{margin:0;font-size:13px}
+.qr a{font-size:12px;color:#b2511a;word-break:break-all}
+@media print{.top,.tabs,#pubBar,.vh .row,.noprint{display:none!important}body{background:#fff}.view{padding:0}.qrs{grid-template-columns:repeat(3,1fr)}.qr{page-break-inside:avoid}}
+</style>
+
+<section class="view" id="v-login" hidden>
+  <div class="login">
+    <h2>Entrar como dueño</h2>
+    <p>Para recibir pedidos, ver ventas y publicar la carta. Te enviamos un enlace a tu correo; ábrelo en este mismo navegador.</p>
+    <label for="lgMail" class="hint" style="display:block;margin:0 0 6px">Correo</label>
+    <input id="lgMail" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@gmail.com">
+    <button class="btn pri" id="lgBtn" style="width:100%">Enviarme el enlace</button>
+    <p class="msg" id="lgMsg" role="status" style="margin-top:12px"></p>
+  </div>
+</section>
+
+<section class="view" id="v-pedidos" hidden>
+  <div class="vh"><div><h2>Pedidos de hoy</h2><p id="pdSub">Llegan al instante desde las mesas.</p></div>
+    <div class="chips" role="group" aria-label="Filtrar pedidos">
+      <button data-f="abiertos" aria-pressed="true">Por atender</button><button data-f="entregado" aria-pressed="false">Servidos</button><button data-f="todos" aria-pressed="false">Todos</button>
+    </div></div>
+  <div class="orders" id="orders"></div>
+</section>
+
+<section class="view" id="v-ventas" hidden>
+  <div class="vh"><div><h2>Ventas del día</h2><p>Cuánto se vendió de cada plato y a qué precio. No cuenta pedidos cancelados.</p></div>
+    <div class="dpick"><label for="vDate" class="hint" style="margin:0">Día</label><input type="date" id="vDate"></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="sales" id="sales"></div>
+  <h3 style="font:800 24px/1 var(--disp);margin:26px 0 10px">Cartas anteriores</h3>
+  <div class="chips" id="pastMenus"></div>
+</section>
+
+<section class="view" id="v-mesas" hidden>
+  <div class="vh"><div><h2>Mesas y códigos QR</h2><p>Imprime y pega cada código en su mesa. El cliente lo escanea con la cámara, ve la carta de hoy y su pedido te llega con el número de mesa.</p></div>
+    <div class="row noprint" style="margin:0"><button class="btn pri" id="printQR">Imprimir los 15 QR</button></div></div>
+  <div class="qrs" id="qrs"></div>
+</section>
+
+<style>
 /* ===== Plantilla de la carta: lienzo 1131 × 1600 (A4), colores fijos ===== */
 .carta{--k:1;width:1131px;height:1600px;position:relative;overflow:hidden;background:#fef2e6;color:#1c1916;font-family:var(--sans)}
 .carta .bgsv{position:absolute;inset:0;width:1131px;height:1600px}
@@ -210,13 +311,15 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 </style>
 <div class="ov" id="ov" role="dialog" aria-label="Imagen de la carta"><img id="ovImg" alt="Carta del día"><p>Mantén presionada la imagen para guardarla o compartirla.</p><button class="btn" id="ovClose" style="background:#fff;color:#111">Cerrar</button></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script src="parser.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date();
-const KEY=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const KEY=window.hoyLima?hoyLima():`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 const fmtDay=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'})};
 const money=p=>p==null||p===''||isNaN(p)?'':(Number.isInteger(+p)?String(+p):(+p).toFixed(2));
 const fix2=p=>(+p).toFixed(2);
@@ -479,12 +582,12 @@ function load(k){try{return JSON.parse(localStorage.getItem(LS(k)))}catch{return
 function hs(t,ok){$('hSave').textContent=t;$('hSave').classList.toggle('ok',!!ok)}
 function queueSave(){if(isSample)return;clearTimeout(saveT);hs('Guardando…');saveT=setTimeout(()=>{
   const doc={fecha:KEY,carta:clean(carta),ctx:{precio:ctx.precio,seccion:ctx.seccion,sub:ctx.sub},actualizado:Date.now()};store('dia:'+KEY,doc);
-  hs('Guardado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),true);history()},400)}
+  hs('Guardado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),true);history();window.CartaBridge?.onSave?.()},400)}
 addEventListener('pagehide',()=>{if(!isSample)store('dia:'+KEY,{fecha:KEY,carta:clean(carta),ctx:{precio:ctx.precio,seccion:ctx.seccion,sub:ctx.sub},actualizado:Date.now()})});
-function queueCfg(){clearTimeout(cfgT);cfgT=setTimeout(()=>{try{localStorage.setItem(LS('cfg'),JSON.stringify(cfg))}catch{say('No hay espacio para guardar esa foto; usa una más liviana.')}},500)}
+function queueCfg(){clearTimeout(cfgT);cfgT=setTimeout(()=>{try{localStorage.setItem(LS('cfg'),JSON.stringify(cfg))}catch{say('No hay espacio para guardar esa foto; usa una más liviana.')}if(!isSample)window.CartaBridge?.onSave?.()},500)}
 function applyDay(d){if(!d?.carta||dirty)return;carta=norm(d.carta);if(d.ctx)ctx={...ctx,...d.ctx,prev:''};isSample=false;render();renderEd();hs('Carta de hoy cargada',true)}
 async function history(){
-  const ul=$('hist');
+  const ul=$('hist');if(window.CartaBridge?.remoteHistory)return window.CartaBridge.remoteHistory();
   try{const rows=Object.keys(localStorage).filter(k=>k.startsWith(LS('dia:'))).map(k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}).filter(Boolean).filter(d=>d.fecha&&d.fecha!==KEY).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,21);
     if(!rows.length){ul.innerHTML='<li><small>Aún no hay cartas de otros días.</small></li>';return}
     ul.innerHTML=rows.map((r,i)=>{const n=(r.carta?.entradas?.length||0)+(r.carta?.segundos?.length||0);return `<li><span>${esc(fmtDay(r.fecha))}<br><small>${n} platos</small></span><button class="btn" data-h="${i}">Usar hoy</button></li>`}).join('');
@@ -530,11 +633,18 @@ function start(saved){
   $('sKey').value=cfg.key||'';
 }
 start({});
+/* Puente con dueno.js (pedidos, ventas, QR y publicación en la nube) */
+window.CartaBridge={KEY,fmtDay,esc,say,hs,
+  get:()=>({carta:{...clean(carta),taper:carta.taper??num(cfg.taper)},isSample,dirty}),
+  setCarta:c=>{if(dirty&&!isSample)return false;carta=norm(c);isSample=false;render();renderEd();hs('Carta de hoy cargada',true);return true},
+  useAsToday:c=>{snap();carta=norm(c);isSample=false;dirty=true;render();renderEd();queueSave()},
+  onSave:null,remoteHistory:null};
 
 history();
 if(!SR)$('kbHint').hidden=false;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
+<script src="dueno.js"></script>
 </body>
 </html>

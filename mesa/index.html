@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carta del día</title>
+<meta name="description" content="Carta del día del restaurante: elige tus platos desde tu mesa y envía el pedido directo a cocina.">
+<meta name="theme-color" content="#6d3504">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fef2e6;--br:#6d3504;--br2:#713300;--pill:#b2511a;--or:#dd8236;--ring:#b9561d;--ink:#1c1916;--mute:#7a6b5e;--line:#ead7c4;--disp:'League Spartan',system-ui,sans-serif;--sans:'Lexend',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 var(--sans);overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{background:var(--br);color:#f7e1d0;padding:calc(18px + env(safe-area-inset-top)) 20px 22px;position:relative;overflow:hidden}
+.hd::after{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;border:2px solid rgba(247,225,208,.35)}
+.hd .row{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto;position:relative;z-index:1}
+.hd h1{margin:0;font:800 56px/.9 var(--disp);letter-spacing:.01em;color:#fef2e6}
+.hd small{display:block;font-size:14px;opacity:.85;margin-top:6px}
+.mesa{flex:none;background:var(--or);border:5px solid var(--ring);color:#fff;border-radius:50%;width:96px;height:72px;display:grid;place-items:center;text-align:center;line-height:1}
+.mesa span{font-size:13px;font-weight:500}.mesa b{display:block;font:800 34px/1 var(--disp);margin-top:2px}
+</style>
+<header class="hd"><div class="row"><div><h1>MENÚ</h1><small id="fecha">Carta del día</small></div><div class="mesa" id="mesaBox" hidden><div><span>Mesa</span><b id="mesaNum"></b></div></div></div></header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:18px 16px}
+.note{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 16px}
+.note b{display:block;font:800 22px/1.1 var(--disp);color:var(--br2);margin-bottom:4px}
+.pl{display:inline-block;background:var(--pill);color:#fff;border-radius:999px;padding:7px 22px 6px;font-weight:600;font-size:18px;margin:10px 0 10px}
+.inc{font-size:13px;color:var(--mute);margin:-4px 0 10px}
+.grp{border:3px dashed #2a211a;border-radius:28px;padding:10px 14px 14px;margin:0 0 22px;position:relative;background:rgba(255,255,255,.35)}
+.grp.first{border-color:transparent;background:none;padding-left:2px}
+.bd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:var(--or);border:5px solid var(--ring);color:#fff;border-radius:50%;width:132px;height:84px;margin:-2px 0 8px;line-height:1}
+.bd small{font-size:13px;font-weight:500}.bd b{font:700 30px/1 var(--sans);margin-top:3px}.bd b i{font-style:normal;font-size:17px;font-weight:500;vertical-align:8px;margin-right:2px}
+.it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it .n{flex:1;font-size:17px}
+.it .p{font-size:14px;color:var(--mute);white-space:nowrap}
+.add{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--pill);background:#fff;color:var(--pill);font-weight:600;white-space:nowrap}
+.step{display:flex;align-items:center;background:var(--pill);border-radius:999px;color:#fff}
+.step button{width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px;font-weight:600}
+.step span{min-width:22px;text-align:center;font-weight:700}
+.msg{text-align:center;padding:40px 10px;color:var(--mute)}
+.msg b{display:block;font:800 26px/1.1 var(--disp);color:var(--br2);margin-bottom:8px}
+.retry{margin-top:14px;min-height:46px;padding:0 20px;border-radius:12px;border:0;background:var(--br);color:#fef2e6;font-weight:600}
+</style>
+<main id="app"><div class="msg"><b>Cargando la carta…</b></div></main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cream) 30%);display:none}
+.bar.on{display:block}
+.bar button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:688px;margin:0 auto;min-height:58px;border:0;border-radius:18px;background:var(--br);color:#fef2e6;padding:0 20px;font-weight:600;font-size:17px;box-shadow:0 10px 30px -10px rgba(60,25,0,.6)}
+.bar .c{background:var(--or);color:#fff;border-radius:999px;min-width:30px;height:30px;display:inline-grid;place-items:center;font-size:15px;margin-right:8px}
+.sheet{position:fixed;inset:0;background:rgba(30,15,5,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.on{display:flex}
+.panel{background:var(--cream);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.panel h2{margin:0 0 4px;font:800 30px/1 var(--disp);color:var(--br2)}
+.panel .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.lst .it .p{min-width:72px;text-align:right;color:var(--ink);font-weight:600}
+.tog{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);background:#fff;border-radius:14px;margin:12px 0;font-size:16px}
+.tog input{width:24px;height:24px;accent-color:var(--pill)}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;font-size:16px;resize:vertical}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 12px;font-size:18px}
+.tot b{font:800 32px/1 var(--disp);color:var(--br2)}
+.send{width:100%;min-height:58px;border:0;border-radius:16px;background:var(--pill);color:#fff;font-weight:700;font-size:18px}
+.send:disabled{opacity:.6}
+.close{float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1}
+.err{color:#a3260b;font-size:15px;margin:10px 0 0;min-height:1em}
+</style>
+<div class="bar" id="bar"><button id="openCart"><span><span class="c" id="cCount">0</span>Ver mi pedido</span><span id="cTotal">S/ 0.00</span></button></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="panel">
+  <button class="close" id="closeCart" aria-label="Cerrar">×</button>
+  <h2 id="shT">Tu pedido</h2><p class="sub" id="shSub"></p>
+  <div class="lst" id="cartList"></div>
+  <label class="tog" id="llevarBox"><input type="checkbox" id="llevar"> <span>Es para llevar <small id="taperTxt" style="color:var(--mute)"></small></span></label>
+  <label for="nota" class="sub" style="display:block;margin:6px 0">¿Algo para la cocina? (opcional)</label>
+  <textarea id="nota" maxlength="200" placeholder="Ej.: sin cebolla, la sopa sin fideos"></textarea>
+  <div class="tot"><span>Total</span><b id="shTotal">S/ 0.00</b></div>
+  <button class="send" id="send">Enviar pedido a cocina</button>
+  <p class="err" id="err" role="alert"></p>
+</div></div>
+
+<style>
+.track{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 18px}
+.track h3{margin:0 0 10px;font:800 24px/1 var(--disp);color:var(--br2)}
+.ord{padding:10px 0;border-top:1px solid var(--line)}
+.ord:first-of-type{border-top:0}
+.ord .top{display:flex;justify-content:space-between;font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.steps span{font-size:12.5px;text-align:center;padding:6px 4px;border-radius:999px;background:#f3e4d5;color:var(--mute)}
+.steps span.on{background:var(--pill);color:#fff}
+.ord.x .steps span{background:#f3e4d5}.ord.x .top::after{content:"Cancelado";color:#a3260b;font-size:13px}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2 = n => (+n).toFixed(2);
+const q = new URLSearchParams(location.search);
+const MESA = parseInt(q.get('m'), 10), TOKEN = (q.get('k') || '').trim();
+const HOY = hoyLima();
+const LSK = `pedidos:${MESA}:${HOY}`;
+const app = $('app');
+let carta = null, cart = {};           // cart: nombre -> {cant, precio, seccion}
+let sb = null;
+try { sb = supabase.createClient(CARTA_CONFIG.url, CARTA_CONFIG.key, { auth: { persistSession: false } }); } catch {}
+
+$('fecha').textContent = 'Carta del ' + new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long' });
+
+function fail(title, text, retry) {
+  app.innerHTML = `<div class="msg"><b>${esc(title)}</b>${esc(text)}${retry ? '<br><button class="retry" id="rt">Intentar de nuevo</button>' : ''}</div>`;
+  if (retry) $('rt').onclick = load;
+}
+if (!MESA || MESA < 1 || MESA > 50 || !TOKEN) {
+  fail('Escanea el QR de tu mesa', 'Este enlace no indica la mesa. Usa la cámara de tu celular para escanear el código que está en tu mesa.');
+} else {
+  $('mesaNum').textContent = MESA; $('mesaBox').hidden = false;
+  document.title = `Mesa ${MESA} · Carta del día`;
+  load();
+  if (sb) sb.channel('carta').on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `fecha=eq.${HOY}` }, () => load(true)).subscribe();
+}
+
+async function load(silent) {
+  if (!sb) return fail('Sin conexión', 'No se pudo conectar. Revisa tu internet.', true);
+  if (!silent) app.innerHTML = '<div class="msg"><b>Cargando la carta…</b></div>';
+  const { data, error } = await sb.from('menus').select('carta').eq('fecha', HOY).maybeSingle();
+  if (error) return fail('Sin conexión', 'No se pudo cargar la carta. Revisa tu internet.', true);
+  if (!data) return fail('La carta de hoy aún no está lista', 'El restaurante la publicará en unos minutos.', true);
+  carta = data.carta;
+  // Si un plato del pedido ya no está, se quita
+  const names = new Set([...(carta.entradas || []), ...(carta.segundos || []), ...(carta.otros || [])].map(o => o.nombre));
+  let removed = 0; for (const n of Object.keys(cart)) if (!names.has(n)) { delete cart[n]; removed++; }
+  render(); updateBar(); renderTrack();
+  if (removed) toast('Se actualizó la carta: un plato que elegiste ya no está disponible.');
+}
+
+function priceOf(o, sec) { return sec === 'entradas' ? 0 : (o.precio == null ? null : +o.precio); }
+function itemRow(o, sec) {
+  const n = o.nombre, c = cart[n]?.cant || 0, p = priceOf(o, sec);
+  const right = p == null ? '<span class="p">Consultar</span>' :
+    c ? `<div class="step"><button data-m="${esc(n)}" aria-label="Quitar uno">−</button><span>${c}</span><button data-p="${esc(n)}" data-s="${sec}" aria-label="Agregar otro">+</button></div>`
+      : `<button class="add" data-p="${esc(n)}" data-s="${sec}">Agregar</button>`;
+  return `<div class="it"><span class="n">${esc(n)}</span>${sec === 'otros' && p != null ? `<span class="p">S/ ${f2(p)}</span>` : ''}${right}</div>`;
+}
+function render() {
+  const ent = carta.entradas || [], seg = carta.segundos || [], otr = carta.otros || [];
+  const groups = []; seg.forEach(s => { const k = s.precio == null ? 'x' : String(s.precio); let g = groups.find(g => g.k === k); if (!g) groups.push(g = { k, p: s.precio, items: [] }); g.items.push(s); });
+  groups.sort((a, b) => (a.p ?? 1e9) - (b.p ?? 1e9));
+  const secs = {}; otr.forEach(o => (secs[o.seccion || 'Otros'] = secs[o.seccion || 'Otros'] || []).push(o));
+  app.innerHTML = `<div id="track"></div>
+   ${ent.length ? `<div class="pl">Entradas</div><p class="inc">Incluida con tu menú. Elige la tuya.</p>${ent.map(o => itemRow(o, 'entradas')).join('')}` : ''}
+   ${seg.length ? `<div><div class="pl" style="margin-top:22px">Segundos</div></div>${groups.map((g, i) => `<div class="grp${i ? '' : ' first'}"><div class="bd"><small>Menú desde</small><b>${g.p == null ? '—' : `<i>S/</i>${f2(g.p)}`}</b></div>${g.items.map(o => itemRow(o, 'segundos')).join('')}</div>`).join('')}` : ''}
+   ${Object.entries(secs).map(([k, v]) => `<div class="pl">${esc(k)}</div>${v.map(o => itemRow(o, 'otros')).join('')}`).join('')}
+   ${!ent.length && !seg.length && !otr.length ? '<div class="msg"><b>Carta vacía</b>Aún no hay platos publicados.</div>' : ''}`;
+  renderTrack();
+}
+function find(n) { for (const sec of ['segundos', 'entradas', 'otros']) { const o = (carta[sec] || []).find(x => x.nombre === n); if (o) return { o, sec }; } return null; }
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-p]'), m = e.target.closest('[data-m]');
+  if (p) { const f = find(p.dataset.p); if (!f) return; const c = cart[f.o.nombre] || { cant: 0, precio: priceOf(f.o, f.sec), seccion: f.sec }; c.cant = Math.min(30, c.cant + 1); cart[f.o.nombre] = c; refresh(); navigator.vibrate?.(10); }
+  if (m) { const c = cart[m.dataset.m]; if (c) { c.cant--; if (c.cant <= 0) delete cart[m.dataset.m]; } refresh(); }
+});
+function refresh() { if ($('sheet').classList.contains('on')) renderCart(); render(); updateBar(); }
+
+function totals() {
+  let count = 0, sum = 0, seg = 0;
+  for (const c of Object.values(cart)) { count += c.cant; sum += (c.precio || 0) * c.cant; if (c.seccion === 'segundos') seg += c.cant; }
+  const t = $('llevar').checked && carta?.taper ? +carta.taper * seg : 0;
+  return { count, sum: sum + t, seg, taper: t };
+}
+function updateBar() {
+  const t = totals(); $('bar').classList.toggle('on', t.count > 0);
+  $('cCount').textContent = t.count; $('cTotal').textContent = 'S/ ' + f2(t.sum);
+}
+function renderCart() {
+  const t = totals(), entries = Object.entries(cart);
+  $('shSub').textContent = `Mesa ${MESA} · ${t.count} ${t.count === 1 ? 'plato' : 'platos'}`;
+  $('cartList').innerHTML = entries.map(([n, c]) => `<div class="it"><span class="n">${esc(n)}${c.seccion === 'entradas' ? '<br><small style="color:var(--mute)">Entrada incluida</small>' : ''}</span><div class="step"><button data-m="${esc(n)}" aria-label="Quitar uno">−</button><span>${c.cant}</span><button data-p="${esc(n)}" aria-label="Agregar otro">+</button></div><span class="p">S/ ${f2((c.precio || 0) * c.cant)}</span></div>`).join('') || '<p class="sub">Aún no elegiste platos.</p>';
+  const tp = carta?.taper ? +carta.taper : 0;
+  $('llevarBox').hidden = !tp || !t.seg; $('taperTxt').textContent = tp ? `(+ S/ ${f2(tp)} por táper)` : '';
+  $('shTotal').textContent = 'S/ ' + f2(t.sum); $('send').disabled = !t.count;
+  if (!t.count) closeCart();
+}
+function openCart() { renderCart(); $('err').textContent = ''; $('sheet').classList.add('on'); }
+function closeCart() { $('sheet').classList.remove('on'); }
+$('openCart').onclick = openCart; $('closeCart').onclick = closeCart;
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeCart(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
+$('llevar').onchange = () => { renderCart(); updateBar(); };
+
+$('send').onclick = async () => {
+  const items = Object.entries(cart).map(([nombre, c]) => ({ nombre, cant: c.cant }));
+  if (!items.length) return;
+  const b = $('send'); b.disabled = true; b.textContent = 'Enviando…'; $('err').textContent = '';
+  try {
+    const { data, error } = await sb.rpc('crear_pedido', { p_mesa: MESA, p_token: TOKEN, p_items: items, p_llevar: $('llevar').checked, p_nota: $('nota').value.trim() || null });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    const mine = loadMine(); mine.push({ id: row.id, total: row.total, estado: 'nuevo', t: Date.now() }); saveMine(mine);
+    cart = {}; $('nota').value = ''; $('llevar').checked = false; closeCart(); refresh();
+    toast(`¡Pedido enviado a cocina! Mesa ${MESA} · Total S/ ${f2(row.total)}`);
+    scrollTo({ top: 0, behavior: 'smooth' }); poll();
+  } catch (e) {
+    const m = String(e?.message || '');
+    $('err').textContent = m && !/fetch|network/i.test(m) ? m : 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.';
+    if (/ya no está|carta/.test(m)) load(true);
+  } finally { b.disabled = false; b.textContent = 'Enviar pedido a cocina'; }
+};
+
+/* Seguimiento de mis pedidos */
+function loadMine() { try { return JSON.parse(localStorage.getItem(LSK)) || []; } catch { return []; } }
+function saveMine(a) { try { localStorage.setItem(LSK, JSON.stringify(a)); } catch {} }
+const ST = { nuevo: 0, preparando: 1, entregado: 2 };
+function renderTrack() {
+  const el = $('track'); if (!el) return; const mine = loadMine();
+  if (!mine.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="track"><h3>Tus pedidos</h3>${mine.slice().reverse().map(o => `<div class="ord${o.estado === 'cancelado' ? ' x' : ''}"><div class="top"><span>Pedido #${o.id} · S/ ${f2(o.total)}</span></div><div class="steps">${['Recibido', 'En cocina', 'Servido'].map((s, i) => `<span class="${o.estado !== 'cancelado' && ST[o.estado] >= i ? 'on' : ''}">${s}</span>`).join('')}</div></div>`).join('')}</div>`;
+}
+let pollT;
+async function poll() {
+  clearTimeout(pollT); const mine = loadMine();
+  const open = mine.filter(o => o.estado !== 'entregado' && o.estado !== 'cancelado');
+  if (!open.length || !sb) return;
+  try {
+    const { data } = await sb.rpc('estado_pedidos', { p_mesa: MESA, p_token: TOKEN, p_ids: open.map(o => o.id) });
+    if (data) { for (const r of data) { const o = mine.find(x => x.id === r.id); if (o) o.estado = r.estado; } saveMine(mine); renderTrack(); }
+  } catch {}
+  pollT = setTimeout(poll, document.hidden ? 30000 : 8000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+poll();
+
+function toast(t) {
+  let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:9;background:#1c1916;color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:688px;margin:0 auto'; document.body.appendChild(el); }
+  el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 5000);
+}
+}
+</script>
+</body>
+</html>
