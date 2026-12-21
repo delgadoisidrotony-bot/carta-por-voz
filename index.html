@@ -205,7 +205,9 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 .chips button[aria-pressed=true]{background:var(--br);color:#fbeee3;border-color:var(--br)}
 .orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .oc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;border-top:8px solid #dd8236;animation:in .3s ease-out}
-.oc.preparando{border-top-color:#c0662a}.oc.entregado{border-top-color:#2f8f57;opacity:.8}.oc.cancelado{border-top-color:#999;opacity:.6}
+.oc.preparando{border-top-color:#c0662a}
+.oc.ext .m{font-size:28px}.oc .cli{font-size:15px;margin-top:8px}.oc .cli a{color:inherit;font-weight:600}
+.qr.ext{border-style:solid;border-color:#b2511a;background:#fff4e3}.qr .acts2{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}.qr .acts2 a,.qr .acts2 button{font:600 13px 'Lexend',sans-serif;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid #e3c9b0;background:#fff;color:#713300;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}.oc.entregado{border-top-color:#2f8f57;opacity:.8}.oc.cancelado{border-top-color:#999;opacity:.6}
 .oc .t{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .oc .m{font:800 34px/1 var(--disp);color:light-dark(#713300,#f0b788)}
 .oc .m small{font:600 13px var(--sans);color:var(--mute);display:block}
@@ -255,9 +257,13 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 
 <section class="view" id="v-pedidos" hidden>
   <div class="vh"><div><h2>Pedidos de hoy</h2><p id="pdSub">Llegan al instante desde las mesas.</p></div>
-    <div class="chips" role="group" aria-label="Filtrar pedidos">
+    <div style="display:grid;gap:8px;justify-items:end">
+    <div class="chips" role="group" aria-label="Filtrar por estado">
       <button data-f="abiertos" aria-pressed="true">Por atender</button><button data-f="entregado" aria-pressed="false">Servidos</button><button data-f="todos" aria-pressed="false">Todos</button>
-    </div></div>
+    </div>
+    <div class="chips" role="group" aria-label="Filtrar por canal">
+      <button data-c="todos" aria-pressed="true">Todo</button><button data-c="mesa" aria-pressed="false">Salón</button><button data-c="llevar" aria-pressed="false">Para llevar</button>
+    </div></div></div>
   <div class="orders" id="orders"></div>
 </section>
 
@@ -265,14 +271,17 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
   <div class="vh"><div><h2>Ventas del día</h2><p>Cuánto se vendió de cada plato y a qué precio. No cuenta pedidos cancelados.</p></div>
     <div class="dpick"><label for="vDate" class="hint" style="margin:0">Día</label><input type="date" id="vDate"></div></div>
   <div class="kpis" id="kpis"></div>
+  <div class="chips" role="group" aria-label="Canal de venta" style="margin:0 0 10px">
+    <button data-vc="todos" aria-pressed="true">Todo</button><button data-vc="mesa" aria-pressed="false">Solo salón</button><button data-vc="llevar" aria-pressed="false">Solo para llevar</button>
+  </div>
   <div class="sales" id="sales"></div>
   <h3 style="font:800 24px/1 var(--disp);margin:26px 0 10px">Cartas anteriores</h3>
   <div class="chips" id="pastMenus"></div>
 </section>
 
 <section class="view" id="v-mesas" hidden>
-  <div class="vh"><div><h2>Mesas y códigos QR</h2><p>Imprime y pega cada código en su mesa. El cliente lo escanea con la cámara, ve la carta de hoy y su pedido te llega con el número de mesa.</p></div>
-    <div class="row noprint" style="margin:0"><button class="btn pri" id="printQR">Imprimir los 15 QR</button></div></div>
+  <div class="vh"><div><h2>Mesas y códigos QR</h2><p>Imprime y pega cada código en su mesa. El cliente lo escanea con la cámara, ve la carta de hoy y su pedido te llega con el número de mesa. El código <b>Para llevar</b> es para el mostrador, WhatsApp o redes: el cliente deja su nombre y celular.</p></div>
+    <div class="row noprint" style="margin:0"><button class="btn pri" id="printQR">Imprimir los QR</button></div></div>
   <div class="qrs" id="qrs"></div>
 </section>
 

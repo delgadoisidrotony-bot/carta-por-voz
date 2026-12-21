@@ -12,6 +12,7 @@
 <style>
 :root{--cream:#fef2e6;--br:#6d3504;--br2:#713300;--pill:#b2511a;--or:#dd8236;--ring:#b9561d;--ink:#1c1916;--mute:#7a6b5e;--line:#ead7c4;--disp:'League Spartan',system-ui,sans-serif;--sans:'Lexend',system-ui,sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 var(--sans);overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -77,12 +78,23 @@ textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:1
 .send:disabled{opacity:.6}
 .close{float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1}
 .err{color:#a3260b;font-size:15px;margin:10px 0 0;min-height:1em}
+.fld{width:100%;min-height:50px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:#fff;font-size:16px}
+.mesa.ext{width:auto;border-radius:999px;padding:0 18px;height:60px}.mesa.ext b{font-size:22px}
 </style>
 <div class="bar" id="bar"><button id="openCart"><span><span class="c" id="cCount">0</span>Ver mi pedido</span><span id="cTotal">S/ 0.00</span></button></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="panel">
   <button class="close" id="closeCart" aria-label="Cerrar">×</button>
   <h2 id="shT">Tu pedido</h2><p class="sub" id="shSub"></p>
   <div class="lst" id="cartList"></div>
+  <div id="extBox" hidden>
+    <label for="cli" class="sub" style="display:block;margin:10px 0 6px">Tu nombre</label>
+    <input id="cli" class="fld" maxlength="60" autocomplete="name" placeholder="Para llamarte al entregar">
+    <label for="tel" class="sub" style="display:block;margin:10px 0 6px">Tu celular</label>
+    <input id="tel" class="fld" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="987 654 321">
+    <label for="hora" class="sub" style="display:block;margin:10px 0 6px">¿A qué hora lo recoges?</label>
+    <select id="hora" class="fld"></select>
+    <p class="sub" id="taperExt" style="margin:8px 0 0"></p>
+  </div>
   <label class="tog" id="llevarBox"><input type="checkbox" id="llevar"> <span>Es para llevar <small id="taperTxt" style="color:var(--mute)"></small></span></label>
   <label for="nota" class="sub" style="display:block;margin:6px 0">¿Algo para la cocina? (opcional)</label>
   <textarea id="nota" maxlength="200" placeholder="Ej.: sin cebolla, la sopa sin fideos"></textarea>
@@ -111,9 +123,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f2 = n => (+n).toFixed(2);
 const q = new URLSearchParams(location.search);
-const MESA = parseInt(q.get('m'), 10), TOKEN = (q.get('k') || '').trim();
+const LLEVAR = q.get('llevar') === '1';
+const MESA = LLEVAR ? 0 : parseInt(q.get('m'), 10), TOKEN = (q.get('k') || '').trim();
 const HOY = hoyLima();
-const LSK = `pedidos:${MESA}:${HOY}`;
+const LSK = LLEVAR ? `pedidos:llevar:${HOY}` : `pedidos:${MESA}:${HOY}`;
+const who = LLEVAR ? 'Para llevar' : `Mesa ${MESA}`;
 const app = $('app');
 let carta = null, cart = {};           // cart: nombre -> {cant, precio, seccion}
 let sb = null;
@@ -125,11 +139,13 @@ function fail(title, text, retry) {
   app.innerHTML = `<div class="msg"><b>${esc(title)}</b>${esc(text)}${retry ? '<br><button class="retry" id="rt">Intentar de nuevo</button>' : ''}</div>`;
   if (retry) $('rt').onclick = load;
 }
-if (!MESA || MESA < 1 || MESA > 50 || !TOKEN) {
+if (!TOKEN || (!LLEVAR && (!MESA || MESA < 1 || MESA > 50))) {
   fail('Escanea el QR de tu mesa', 'Este enlace no indica la mesa. Usa la cámara de tu celular para escanear el código que está en tu mesa.');
 } else {
-  $('mesaNum').textContent = MESA; $('mesaBox').hidden = false;
-  document.title = `Mesa ${MESA} · Carta del día`;
+  if (LLEVAR) { $('mesaBox').classList.add('ext'); $('mesaBox').firstElementChild.innerHTML = '<span>Pedido</span><b>Para llevar</b>'; setupExt(); }
+  else $('mesaNum').textContent = MESA;
+  $('mesaBox').hidden = false;
+  document.title = `${who} · Carta del día`;
   load();
   if (sb) sb.channel('carta').on('postgres_changes', { event: '*', schema: 'public', table: 'menus', filter: `fecha=eq.${HOY}` }, () => load(true)).subscribe();
 }
@@ -179,7 +195,7 @@ function refresh() { if ($('sheet').classList.contains('on')) renderCart(); rend
 function totals() {
   let count = 0, sum = 0, seg = 0;
   for (const c of Object.values(cart)) { count += c.cant; sum += (c.precio || 0) * c.cant; if (c.seccion === 'segundos') seg += c.cant; }
-  const t = $('llevar').checked && carta?.taper ? +carta.taper * seg : 0;
+  const t = (LLEVAR || $('llevar').checked) && carta?.taper ? +carta.taper * seg : 0;
   return { count, sum: sum + t, seg, taper: t };
 }
 function updateBar() {
@@ -188,10 +204,11 @@ function updateBar() {
 }
 function renderCart() {
   const t = totals(), entries = Object.entries(cart);
-  $('shSub').textContent = `Mesa ${MESA} · ${t.count} ${t.count === 1 ? 'plato' : 'platos'}`;
+  $('shSub').textContent = `${who} · ${t.count} ${t.count === 1 ? 'plato' : 'platos'}`;
   $('cartList').innerHTML = entries.map(([n, c]) => `<div class="it"><span class="n">${esc(n)}${c.seccion === 'entradas' ? '<br><small style="color:var(--mute)">Entrada incluida</small>' : ''}</span><div class="step"><button data-m="${esc(n)}" aria-label="Quitar uno">−</button><span>${c.cant}</span><button data-p="${esc(n)}" aria-label="Agregar otro">+</button></div><span class="p">S/ ${f2((c.precio || 0) * c.cant)}</span></div>`).join('') || '<p class="sub">Aún no elegiste platos.</p>';
   const tp = carta?.taper ? +carta.taper : 0;
-  $('llevarBox').hidden = !tp || !t.seg; $('taperTxt').textContent = tp ? `(+ S/ ${f2(tp)} por táper)` : '';
+  $('llevarBox').hidden = LLEVAR || !tp || !t.seg; $('taperTxt').textContent = tp ? `(+ S/ ${f2(tp)} por táper)` : '';
+  $('extBox').hidden = !LLEVAR; $('taperExt').textContent = LLEVAR && tp && t.seg ? `Incluye ${t.seg} táper (S/ ${f2(tp)} c/u).` : '';
   $('shTotal').textContent = 'S/ ' + f2(t.sum); $('send').disabled = !t.count;
   if (!t.count) closeCart();
 }
@@ -205,20 +222,28 @@ $('llevar').onchange = () => { renderCart(); updateBar(); };
 $('send').onclick = async () => {
   const items = Object.entries(cart).map(([nombre, c]) => ({ nombre, cant: c.cant }));
   if (!items.length) return;
+  const cli = $('cli').value.trim(), tel = $('tel').value.replace(/[^0-9+]/g, '');
+  if (LLEVAR) {
+    if (cli.length < 2) { $('err').textContent = 'Escribe tu nombre para entregarte el pedido.'; $('cli').focus(); return; }
+    if (!/^\+?[0-9]{6,15}$/.test(tel)) { $('err').textContent = 'Escribe tu número de celular.'; $('tel').focus(); return; }
+    try { localStorage.setItem('cliente', JSON.stringify({ cli, tel })); } catch {}
+  }
   const b = $('send'); b.disabled = true; b.textContent = 'Enviando…'; $('err').textContent = '';
   try {
-    const { data, error } = await sb.rpc('crear_pedido', { p_mesa: MESA, p_token: TOKEN, p_items: items, p_llevar: $('llevar').checked, p_nota: $('nota').value.trim() || null });
+    const { data, error } = LLEVAR
+      ? await sb.rpc('crear_pedido_llevar', { p_token: TOKEN, p_cliente: cli, p_telefono: tel, p_items: items, p_recojo: $('hora').value, p_nota: $('nota').value.trim() || null })
+      : await sb.rpc('crear_pedido', { p_mesa: MESA, p_token: TOKEN, p_items: items, p_llevar: $('llevar').checked, p_nota: $('nota').value.trim() || null });
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
-    const mine = loadMine(); mine.push({ id: row.id, total: row.total, estado: 'nuevo', t: Date.now() }); saveMine(mine);
+    const mine = loadMine(); mine.push({ id: row.id, total: row.total, estado: 'nuevo', t: Date.now(), tel }); saveMine(mine);
     cart = {}; $('nota').value = ''; $('llevar').checked = false; closeCart(); refresh();
-    toast(`¡Pedido enviado a cocina! Mesa ${MESA} · Total S/ ${f2(row.total)}`);
+    toast(LLEVAR ? `¡Pedido recibido, ${cli}! Total S/ ${f2(row.total)}. Te esperamos ${$('hora').value === 'Lo antes posible' ? 'en unos minutos' : 'a las ' + $('hora').value}.` : `¡Pedido enviado a cocina! Mesa ${MESA} · Total S/ ${f2(row.total)}`);
     scrollTo({ top: 0, behavior: 'smooth' }); poll();
   } catch (e) {
     const m = String(e?.message || '');
     $('err').textContent = m && !/fetch|network/i.test(m) ? m : 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.';
     if (/ya no está|carta/.test(m)) load(true);
-  } finally { b.disabled = false; b.textContent = 'Enviar pedido a cocina'; }
+  } finally { b.disabled = false; b.textContent = LLEVAR ? 'Enviar pedido para llevar' : 'Enviar pedido a cocina'; }
 };
 
 /* Seguimiento de mis pedidos */
@@ -228,7 +253,7 @@ const ST = { nuevo: 0, preparando: 1, entregado: 2 };
 function renderTrack() {
   const el = $('track'); if (!el) return; const mine = loadMine();
   if (!mine.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="track"><h3>Tus pedidos</h3>${mine.slice().reverse().map(o => `<div class="ord${o.estado === 'cancelado' ? ' x' : ''}"><div class="top"><span>Pedido #${o.id} · S/ ${f2(o.total)}</span></div><div class="steps">${['Recibido', 'En cocina', 'Servido'].map((s, i) => `<span class="${o.estado !== 'cancelado' && ST[o.estado] >= i ? 'on' : ''}">${s}</span>`).join('')}</div></div>`).join('')}</div>`;
+  el.innerHTML = `<div class="track"><h3>Tus pedidos</h3>${mine.slice().reverse().map(o => `<div class="ord${o.estado === 'cancelado' ? ' x' : ''}"><div class="top"><span>Pedido #${o.id} · S/ ${f2(o.total)}</span></div><div class="steps">${['Recibido', 'En cocina', LLEVAR ? 'Entregado' : 'Servido'].map((s, i) => `<span class="${o.estado !== 'cancelado' && ST[o.estado] >= i ? 'on' : ''}">${s}</span>`).join('')}</div></div>`).join('')}</div>`;
 }
 let pollT;
 async function poll() {
@@ -236,7 +261,9 @@ async function poll() {
   const open = mine.filter(o => o.estado !== 'entregado' && o.estado !== 'cancelado');
   if (!open.length || !sb) return;
   try {
-    const { data } = await sb.rpc('estado_pedidos', { p_mesa: MESA, p_token: TOKEN, p_ids: open.map(o => o.id) });
+    const { data } = LLEVAR
+      ? await sb.rpc('estado_pedidos_llevar', { p_token: TOKEN, p_telefono: open[0].tel || '', p_ids: open.map(o => o.id) })
+      : await sb.rpc('estado_pedidos', { p_mesa: MESA, p_token: TOKEN, p_ids: open.map(o => o.id) });
     if (data) { for (const r of data) { const o = mine.find(x => x.id === r.id); if (o) o.estado = r.estado; } saveMine(mine); renderTrack(); }
   } catch {}
   pollT = setTimeout(poll, document.hidden ? 30000 : 8000);
@@ -244,6 +271,14 @@ async function poll() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 poll();
 
+function setupExt() {
+  $('send').textContent = 'Enviar pedido para llevar';
+  try { const c = JSON.parse(localStorage.getItem('cliente') || 'null'); if (c) { $('cli').value = c.cli || ''; $('tel').value = c.tel || ''; } } catch {}
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Lima' }));
+  const m = Math.ceil((now.getHours() * 60 + now.getMinutes() + 20) / 15) * 15;
+  const opts = ['Lo antes posible']; for (let x = m; x < m + 180 && x < 24 * 60; x += 15) opts.push(`${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`);
+  $('hora').innerHTML = opts.map(o => `<option>${o}</option>`).join('');
+}
 function toast(t) {
   let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:9;background:#1c1916;color:#fff;border-radius:14px;padding:14px 16px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:688px;margin:0 auto'; document.body.appendChild(el); }
   el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 5000);
