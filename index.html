@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carta por voz</title>
+<meta name="description" content="Generador de cartas de restaurante por voz: dictas los platos y precios, la app los interpreta y arma la carta del día sobre una plantilla crema y marrón con entradas, segundos en recuadros punteados, óvalos de “Menú desde S/” y fotos de platos en círculos. Se descarga como imagen. También sirve como editor de menú del día, carta digital o creador de menú para WhatsApp.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6d3504">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800&family=Lexend:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9e2,#14110f);--card:light-dark(#fff,#1d1916);--ink:light-dark(#1d1915,#f3ece4);--mute:light-dark(#6f665d,#a99f94);--line:light-dark(#e1d8ce,#302a25);--or:#c0662a;--br:#6d3504;--disp:'League Spartan',system-ui,sans-serif;--sans:'Lexend',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,calc((100% - 1240px)/2));background:var(--br);color:#f7e1d0}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand b{font:800 28px/1 var(--disp);letter-spacing:.01em}
+.brand span{font:italic 20px/1 var(--serif);opacity:.8}
+.pill{font-size:13px;padding:6px 12px;border:1px solid rgba(247,225,208,.35);border-radius:99px;white-space:nowrap}
+.pill.ok::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7bd88f;margin-right:7px;vertical-align:1px}
+</style>
+<header class="top">
+  <div class="brand"><b id="hName">PRÍNCIPE</b><span>carta por voz</span></div>
+  <span class="pill" id="hDate">Hoy</span>
+  <span class="pill" id="hSave">Sin guardar</span>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mic prev" "ed prev";gap:20px;max-width:1240px;margin:0 auto;padding:20px 16px 120px;align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+@media(max-width:880px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"mic" "prev" "ed"}}
+</style>
+<main class="app">
+
+<style>
+.mic{grid-area:mic}
+.microw{display:flex;align-items:center;gap:18px}
+.micbtn{flex:none;width:92px;height:92px;border-radius:50%;border:6px solid #b9561d;background:#dd8236;color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px -12px rgba(185,86,29,.8);transition:transform .15s}
+.micbtn:active{transform:scale(.95)}
+.micbtn svg{width:32px;height:32px}
+.micbtn .wave{display:none;gap:4px;align-items:center;height:34px}
+.micbtn .wave i{width:5px;border-radius:3px;background:#fff;animation:w .9s ease-in-out infinite}
+.micbtn .wave i:nth-child(2){animation-delay:.15s}.micbtn .wave i:nth-child(3){animation-delay:.3s}.micbtn .wave i:nth-child(4){animation-delay:.45s}
+@keyframes w{0%,100%{height:8px}50%{height:30px}}
+.micbtn.on svg{display:none}.micbtn.on .wave{display:flex}
+.micbtn.on{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(221,130,54,.6)}100%{box-shadow:0 0 0 22px rgba(221,130,54,0)}}
+.mic h1{font:800 clamp(30px,4.2vw,42px)/1.02 var(--disp);margin:0 0 6px;color:light-dark(#713300,#f0b788)}
+.mic p{margin:0;color:var(--mute);font-size:15px}
+.live{min-height:24px;margin:16px 0 8px;font:italic 21px/1.3 var(--serif);color:var(--or)}
+textarea{width:100%;min-height:118px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);font-size:16px;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--br);color:#fbeee3;border-color:var(--br);flex:1 1 180px}
+.row .btn:not(.pri){flex:1 1 auto}
+.btn.or{background:#b2511a;color:#fff;border-color:#b2511a}
+.btn:disabled{opacity:.55;cursor:progress}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.msg{font-size:14px;margin:10px 0 0;color:var(--or)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.log li{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:8px 12px;border-radius:12px;background:var(--bg);animation:in .25s ease-out}
+.log li span{flex:1;font:italic 18px/1.25 var(--serif)}
+.log li b{font-size:12px;font-weight:600;white-space:nowrap;color:var(--mute)}
+.log li.ok b{color:#2f8f57}.log li.wait b{color:var(--or)}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.stage .carta .li.pv{opacity:.45}
+</style>
+<section class="box mic" aria-label="Dictado">
+  <div class="microw">
+    <button class="micbtn" id="micBtn" aria-label="Empezar a dictar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+      <span class="wave"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <div>
+      <h1 id="micTitle">Dicta la carta de hoy</h1>
+      <p id="micSub">Habla de corrido: cada frase entra a la carta al momento. Dicta por partes cuando quieras; lo anterior se queda, salvo que digas “quita…” o “carta nueva”.</p>
+    </div>
+  </div>
+  <div class="live" id="live" aria-live="polite"></div>
+  <ol class="log" id="log" aria-label="Frases dictadas"></ol>
+  <label for="dict" class="hint" style="display:block;margin:10px 0 6px">¿Prefieres escribir? (o usa el micrófono del teclado)</label>
+  <textarea id="dict" placeholder="Ej.: a nueve: trucha frita y lomo saltado. Quita la gelatina. El chaufa sube a once."></textarea>
+  <div class="row">
+    <button class="btn pri" id="goBtn">Agregar a la carta</button>
+    <button class="btn" id="undoBtn" title="Deshacer (Ctrl+Z)">Deshacer</button>
+    <button class="btn" id="newBtn">Carta nueva</button>
+  </div>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="hint" id="kbHint" hidden>Si el micrófono no responde en este navegador, usa el micrófono de tu teclado dentro del cuadro de texto y toca “Agregar a la carta”.</p>
+</section>
+
+<style>
+.prev{grid-area:prev;position:sticky;top:16px}
+@media(max-width:880px){.prev{position:static}}
+.stage{position:relative;width:100%;overflow:hidden;box-shadow:0 30px 60px -30px rgba(60,25,0,.5);border-radius:6px}
+.stage .carta{position:absolute;left:0;top:0;transform-origin:0 0}
+.sample{font-size:13px;color:var(--mute);margin:10px 2px 0}
+.dl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.dl .btn{flex:1}
+</style>
+<section class="box prev" aria-label="Vista previa">
+  <div class="stage" id="stage"></div>
+  <p class="sample" id="sampleNote">Esta es tu carta modelo de ejemplo: dicta o edita para cambiarla.</p>
+  <div class="dl">
+    <button class="btn or" id="dlBtn">Descargar imagen</button>
+    <button class="btn" id="cpBtn">Copiar como texto</button>
+  </div>
+</section>
+
+<style>
+.ed{grid-area:ed}
+.ed h2{font:800 28px/1 var(--disp);margin:0 0 4px}
+.ed .sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.sec{border-top:1px solid var(--line);padding:14px 0 6px}
+.sech{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sech b{font-weight:600}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 88px 44px;gap:8px;margin-bottom:8px}
+.it.np{grid-template-columns:minmax(0,1fr) 44px}
+.it.ot{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) 80px 44px}
+.it input,.f input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px;width:100%}
+.x{border:1px solid var(--line);background:none;border-radius:10px;color:var(--mute);font-size:20px;line-height:1}
+.add{border:0;background:none;color:var(--or);font-weight:600;min-height:44px;padding:0 4px}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.f{display:grid;gap:6px;margin-top:12px}
+.f label{font-size:13px;color:var(--mute)}
+.fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.fotos button{aspect-ratio:1;border-radius:50%;border:5px solid #c2682b;background:#6d3504 center/cover no-repeat;position:relative}
+.fotos button span{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:99px;font-size:12px;padding:2px 9px;white-space:nowrap}
+.hist{list-style:none;padding:0;margin:12px 0 0}
+.hist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.hist li span{margin-right:auto}
+.hist small{color:var(--mute)}
+@media(max-width:480px){.it.ot{grid-template-columns:minmax(0,1fr) 80px 44px}.it.ot input:first-child{grid-column:1/-1}}
+</style>
+<section class="box ed" aria-label="Editor">
+  <h2>Revisa y ajusta</h2>
+  <p class="sub">Todo lo dictado cae aquí. Cambia un nombre o precio y la carta se actualiza al instante. Cada precio distinto forma su propio recuadro.</p>
+  <div id="editor"></div>
+  <details>
+    <summary>Fotos de la carta</summary>
+    <p class="hint">Toca un círculo para cambiar la foto. Quedan guardadas en este equipo.</p>
+    <div class="fotos" id="fotos"></div>
+    <input type="file" id="fotoIn" accept="image/*" hidden>
+  </details>
+  <details>
+    <summary>Textos de la carta</summary>
+    <div class="f"><label for="sTitle">Título</label><input id="sTitle" maxlength="14"></div>
+    <div class="f"><label for="sTaper">Adicional por táper (S/)</label><input id="sTaper" inputmode="decimal"></div>
+    <div class="f"><label for="sName">Nombre del restaurante (para el archivo)</label><input id="sName" maxlength="28"></div>
+  </details>
+  <details>
+    <summary>Corrección inteligente con Claude (opcional)</summary>
+    <p class="hint">Sin clave, la app entiende frases simples (“a ocho: pachamanca de pollo”). Con una clave de la API de Claude corrige nombres mal escuchados y entiende órdenes complejas. La clave se guarda solo en este celular.</p>
+    <div class="f"><label for="sKey">Clave de API (console.anthropic.com)</label><input id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
+  </details>
+  <details id="histBox">
+    <summary>Cartas de días anteriores</summary>
+    <ul class="hist" id="hist"><li><small>Cargando…</small></li></ul>
+  </details>
+</section>
+</main>
+
+<style>
+/* ===== Plantilla de la carta: lienzo 1131 × 1600 (A4), colores fijos ===== */
+.carta{--k:1;width:1131px;height:1600px;position:relative;overflow:hidden;background:#fef2e6;color:#1c1916;font-family:var(--sans)}
+.carta .bgsv{position:absolute;inset:0;width:1131px;height:1600px}
+.carta .ph{position:absolute;border-radius:50%;border:7px solid #c2682b;overflow:hidden;background:#8a4612}
+.carta .ph div{position:absolute;left:0;top:0;bottom:0;background-size:cover;background-position:center}
+.carta .ttl{position:absolute;left:300px;top:16px;font:800 126px/1 var(--disp);color:#713300;letter-spacing:.005em;white-space:nowrap}
+.carta .lc{position:absolute;left:0;top:0;width:860px;height:1528px;padding:86px 0 26px 32px;display:flex;flex-direction:column}
+.carta .pl{align-self:flex-start;background:#b2511a;color:#fff;border-radius:24px;text-align:center;font-weight:600;line-height:1}
+.carta .pl.e{width:232px;font-size:calc(var(--k)*27px);padding:calc(var(--k)*9px) 0 calc(var(--k)*8px);margin-left:30px}
+.carta .pl.s{width:200px;font-size:calc(var(--k)*31px);padding:calc(var(--k)*9px) 0 calc(var(--k)*8px);margin:calc(var(--k)*14px) 0 0 30px}
+.carta .li{font-size:calc(var(--k)*22.5px);line-height:1.22;letter-spacing:.02em;padding-left:34px;position:relative}
+.carta .li::before{content:"";position:absolute;left:12px;top:.52em;width:7px;height:7px;border-radius:50%;background:#1c1916}
+.carta .ents{margin:calc(var(--k)*8px) 0 0 32px}
+.carta .gs{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding:calc(var(--k)*20px) 0 calc(var(--k)*10px)}
+.carta .g{position:relative;align-self:flex-start;min-width:540px;max-width:660px;padding:calc(var(--k)*24px) 56px calc(var(--k)*24px) 22px;border:4px dashed #151210;border-radius:42px}
+.carta .g .li{font-size:calc(var(--k)*23.5px);line-height:1.42}
+.carta .g.f1{border-color:transparent;padding-top:calc(var(--k)*34px)}
+.carta .bd{position:absolute;left:calc(100% - 64px);bottom:calc(var(--k)*-34px);width:244px;height:150px;border-radius:50%;background:#dd8236;border:6px solid #b9561d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.carta .g.f1 .bd{bottom:auto;top:calc(var(--k)*-18px)}
+.carta .bd small{font:500 27px/1 var(--sans);letter-spacing:.02em}
+.carta .bd b{font:700 58px/1 var(--sans);margin-top:4px;white-space:nowrap}
+.carta .bd b i{font-style:normal;font-weight:500;font-size:34px;position:relative;top:-16px;margin-right:4px}
+.carta .ot .pl{margin-top:calc(var(--k)*10px)}
+.carta .ot .ents{margin-top:calc(var(--k)*8px)}
+.carta .ft{position:absolute;left:0;right:0;bottom:0;height:72px;background:#6d3504;color:#f7e1d0;font:500 31px/1 var(--sans);letter-spacing:.015em;display:flex;align-items:center;padding-left:26px;white-space:nowrap}
+.carta .empty{font:italic 44px/1.2 var(--serif);color:#9a6a45;margin:60px 0 0 40px;max-width:600px}
+.shot{position:fixed;left:-30000px;top:0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.86);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;z-index:9}
+.ov.on{display:flex}
+.ov img{max-width:100%;max-height:78vh;border-radius:6px}
+.ov p{color:#fff;margin:0;text-align:center;font-size:15px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-label="Imagen de la carta"><img id="ovImg" alt="Carta del día"><p>Mantén presionada la imagen para guardarla o compartirla.</p><button class="btn" id="ovClose" style="background:#fff;color:#111">Cerrar</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date();
+const KEY=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const fmtDay=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'})};
+const money=p=>p==null||p===''||isNaN(p)?'':(Number.isInteger(+p)?String(+p):(+p).toFixed(2));
+const fix2=p=>(+p).toFixed(2);
+
+const S=(p,a)=>a.map(n=>({nombre:n,precio:p,detalle:''}));
+const SAMPLE={entradas:['Sopa de casa','Gelatina'].map(n=>({nombre:n,detalle:''})),
+segundos:[...S(7,['Hígado frito con frejoles','Milanesa con menestra','Frejolitos al montado']),
+...S(8,['Pachamanca de pollo','Escabeche de pollo','Saltado de brócoli','Milanesa con papas fritas','Arroz a la cubana','Pollo con menestra']),
+...S(9,['Pachamanca de chancho','Pollo a la parrilla con menestra','Chicharrón de pota con frejoles','Churrasco a la parrilla con lentejas','Tortilla de verduras']),
+...S(10,['Pollo broster con papas fritas','Chicharrón de pota con papas fritas','Arroz chaufa','Trucha frita','Churrasco a la parrilla con papas fritas','Hígado encebollado']),
+...S(15,['Churrasco a lo pobre','Lomo saltado','Pollo a la parrilla a lo pobre'])],otros:[],taper:1.5};
+const EMPTY=()=>({entradas:[],segundos:[],otros:[],taper:null});
+
+let carta=structuredClone(SAMPLE),isSample=true,dirty=false;
+let cfg={nombre:'Príncipe',titulo:'MENÚ',taper:'1.50',fotos:[null,null,null]};
+const undo=[];
+
+const num=v=>{if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.').replace(/[^\d.]/g,''));return isNaN(n)?null:Math.round(n*100)/100};
+const cap=s=>{s=String(s||'').trim().replace(/\s+/g,' ');return s?s[0].toUpperCase()+s.slice(1):''};
+function norm(o){
+  const c=EMPTY();if(!o||typeof o!=='object')return c;
+  c.entradas=(o.entradas||[]).map(e=>({nombre:cap(e.nombre??e),detalle:String(e.detalle||'').trim()})).filter(e=>e.nombre).slice(0,30);
+  c.segundos=(o.segundos||[]).map(e=>({nombre:cap(e.nombre),precio:num(e.precio),detalle:String(e.detalle||'').trim()})).filter(e=>e.nombre).slice(0,50);
+  c.otros=(o.otros||[]).map(e=>({seccion:cap(e.seccion||'Otros'),nombre:cap(e.nombre),precio:num(e.precio)})).filter(e=>e.nombre).slice(0,30);
+  c.taper=num(o.taper);return c;
+}
+
+/* ---------- plantilla ---------- */
+const FOTOS=[{l:886,t:212,d:412},{l:850,t:702,d:364},{l:850,t:1082,d:368}];
+const fotoURL=i=>{const f=cfg.fotos?.[i];return typeof f==='string'&&f.startsWith('data:image/')?f:`img/foto${i+1}.jpg`};
+const BG=`<svg class="bgsv" viewBox="0 0 1131 1600" aria-hidden="true">
+<path d="M735 0C772 120 734 300 748 450C758 560 832 600 813 720C800 820 836 1000 834 1120C832 1300 816 1420 782 1528L1131 1528L1131 0Z" fill="#6d3504"/>
+<path d="M690 330C735 560 800 640 778 800C764 930 806 1040 792 1160" fill="none" stroke="#d6b49a" stroke-width="2"/>
+<g fill="none" stroke="#7b4316" stroke-width="2.2" stroke-linecap="round" opacity=".8">
+<ellipse cx="18" cy="8" rx="110" ry="92"/><ellipse cx="18" cy="8" rx="88" ry="72"/><path d="M-30 70C10 92 60 88 96 60M40 -10C70 10 80 40 70 70M-10 40c20 8 40 6 58-6"/>
+<ellipse cx="-40" cy="540" rx="68" ry="88"/><ellipse cx="-40" cy="540" rx="52" ry="70"/>
+</g>
+<g fill="none" stroke="#f2dcc8" stroke-width="2.2" stroke-linecap="round" opacity=".85">
+<ellipse cx="1060" cy="92" rx="140" ry="96"/><ellipse cx="1060" cy="92" rx="114" ry="76"/><path d="M960 80c20-40 70-62 120-56M985 120c40 20 100 22 150-4M1000 60c18 10 40 14 60 10M1020 100c25 6 55 4 80-6"/>
+<ellipse cx="1080" cy="1585" rx="118" ry="92"/><ellipse cx="1080" cy="1585" rx="92" ry="70"/><path d="M1000 1570c30-30 80-40 130-30M1015 1610c30 14 70 16 110 4"/>
+</g></svg>`;
+function cartaHTML(){
+  const c=carta,ent=c.entradas,seg=c.segundos;
+  const groups=[];seg.forEach(s=>{const k=s.precio==null?'x':String(s.precio);let g=groups.find(g=>g.k===k);if(!g)groups.push(g={k,p:s.precio,items:[]});g.items.push(s)});
+  groups.sort((a,b)=>(a.p??1e9)-(b.p??1e9));
+  const secs={};c.otros.forEach(o=>(secs[o.seccion]=secs[o.seccion]||[]).push(o));
+  const taper=c.taper??num(cfg.taper);
+  const nm=o=>esc(o.nombre+(o.detalle?' '+o.detalle:''));
+  const pv=o=>o.pv?' pv':'';
+  const fotos=FOTOS.map((f,i)=>{const vis=Math.min(100,(1131-f.l)/f.d*100);return `<div class="ph" style="left:${f.l}px;top:${f.t}px;width:${f.d}px;height:${f.d}px"><div style="width:${vis.toFixed(1)}%;background-image:url('${fotoURL(i)}')"></div></div>`}).join('');
+  const empty=!ent.length&&!seg.length&&!c.otros.length;
+  return `${BG}${fotos}<div class="ttl">${esc(cfg.titulo||'MENÚ')}</div>
+  <div class="lc">
+    ${ent.length?`<div class="pl e">Entradas</div><div class="ents">${ent.map(e=>`<div class="li${pv(e)}">${nm(e)}</div>`).join('')}</div>`:''}
+    ${seg.length?`<div class="pl s">Segundos</div>`:''}
+    ${empty?'<div class="empty">Dicta los platos de hoy y aparecerán aquí.</div>':''}
+    <div class="gs">${groups.map((g,i)=>`<div class="g${i===0?' f1':''}">${g.items.map(s=>`<div class="li${pv(s)}">${nm(s)}</div>`).join('')}
+      <div class="bd"><small>${g.p==null?'Precio':'Menú desde'}</small><b>${g.p==null?'—':`<i>S/</i>${esc(fix2(g.p))}`}</b></div></div>`).join('')}
+    ${c.otros.length?`<div class="ot">${Object.entries(secs).map(([k,v])=>`<div class="pl e">${esc(k)}</div><div class="ents">${v.map(o=>`<div class="li">${esc(o.nombre)}${o.precio!=null?' — S/ '+esc(fix2(o.precio)):''}</div>`).join('')}</div>`).join('')}</div>`:''}
+    </div>
+  </div>
+  <div class="ft">${taper!=null?`Menú para llevar tiene un adicional de S/ ${esc(fix2(taper))} por el taper`:''}</div>`;
+}
+const stage=$('stage');let el;
+function fit(node){const lc=node.querySelector('.lc');let k=1;node.style.setProperty('--k',k);let n=0;while(lc.scrollHeight>lc.clientHeight+1&&k>.5&&n++<30){k-=.03;node.style.setProperty('--k',k.toFixed(2))}}
+function scale(){if(!el)return;const s=stage.clientWidth/1131;el.style.transform=`scale(${s})`;stage.style.height=(1600*s)+'px'}
+function render(){
+  if(!el){el=document.createElement('div');el.className='carta';stage.appendChild(el)}
+  el.innerHTML=cartaHTML();fit(el);scale();
+  $('sampleNote').hidden=!isSample;$('hName').textContent=(cfg.nombre||'Restaurante').toUpperCase();
+}
+const ro=new ResizeObserver(scale);ro.observe(stage);
+document.fonts?.ready.then(()=>render());
+
+/* ---------- editor ---------- */
+function edHTML(){
+  const r=(sec,i,o)=>sec==='entradas'
+    ?`<div class="it np"><input aria-label="Entrada" data-s="${sec}" data-i="${i}" data-f="nombre" value="${esc(o.nombre)}"><button class="x" data-del="${sec}:${i}" aria-label="Quitar">×</button></div>`
+    :sec==='segundos'
+    ?`<div class="it"><input aria-label="Segundo" data-s="${sec}" data-i="${i}" data-f="nombre" value="${esc(o.nombre)}"><input aria-label="Precio" inputmode="decimal" placeholder="S/" data-s="${sec}" data-i="${i}" data-f="precio" value="${esc(money(o.precio))}"><button class="x" data-del="${sec}:${i}" aria-label="Quitar">×</button></div>`
+    :`<div class="it ot"><input aria-label="Sección" data-s="${sec}" data-i="${i}" data-f="seccion" value="${esc(o.seccion)}"><input aria-label="Producto" data-s="${sec}" data-i="${i}" data-f="nombre" value="${esc(o.nombre)}"><input aria-label="Precio" inputmode="decimal" placeholder="S/" data-s="${sec}" data-i="${i}" data-f="precio" value="${esc(money(o.precio))}"><button class="x" data-del="${sec}:${i}" aria-label="Quitar">×</button></div>`;
+  return [['entradas','Entradas'],['segundos','Segundos'],['otros','Bebidas, postres y otros']].map(([s,t])=>
+    `<div class="sec"><div class="sech"><b>${t}</b><button class="add" data-add="${s}">+ Añadir</button></div>${carta[s].map((o,i)=>r(s,i,o)).join('')}</div>`).join('');
+}
+const ed=$('editor');
+function renderEd(){ed.innerHTML=edHTML()}
+function touched(){isSample=false;dirty=true;render();queueSave()}
+function snap(){undo.push(JSON.stringify({carta:clean(carta),isSample}));if(undo.length>40)undo.shift()}
+ed.addEventListener('focusin',e=>{if(e.target.matches('input')&&!e.target.dataset.snapped){snap();e.target.dataset.snapped=1}});
+ed.addEventListener('input',e=>{const t=e.target;if(!t.dataset.s)return;const o=carta[t.dataset.s][+t.dataset.i];if(!o)return;
+  o[t.dataset.f]=t.dataset.f==='precio'?num(t.value):t.value;touched()});
+ed.addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]');
+  if(a){snap();const s=a.dataset.add;carta[s].push(s==='entradas'?{nombre:'',detalle:''}:s==='segundos'?{nombre:'',precio:carta.segundos.at(-1)?.precio??null,detalle:''}:{seccion:carta.otros.at(-1)?.seccion||'Bebidas',nombre:'',precio:null});
+    touched();renderEd();const ins=ed.querySelectorAll(`[data-s="${s}"][data-f="nombre"]`);ins[ins.length-1]?.focus()}
+  if(d){snap();const [s,i]=d.dataset.del.split(':');carta[s].splice(+i,1);touched();renderEd()}});
+function doUndo(){const u=undo.pop();if(!u)return say('Nada que deshacer.');const o=JSON.parse(u);carta=o.carta;isSample=o.isSample;dirty=true;render();renderEd();queueSave()}
+$('undoBtn').onclick=doUndo;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!e.target.matches('input,textarea')){e.preventDefault();doUndo()}});
+$('newBtn').onclick=()=>{snap();carta=EMPTY();ctx={precio:null,seccion:'segundos',sub:'Bebidas',prev:''};isSample=false;dirty=true;render();renderEd();queueSave();say('Carta en blanco. Dicta los platos de hoy.')};
+
+/* ---------- textos y fotos ---------- */
+function fillCfg(){$('sName').value=cfg.nombre;$('sTaper').value=cfg.taper;$('sTitle').value=cfg.titulo;renderFotos()}
+[['sName','nombre'],['sTaper','taper'],['sTitle','titulo'],['sKey','key']].forEach(([id,k])=>$(id).addEventListener('input',e=>{cfg[k]=e.target.value;render();queueCfg()}));
+function renderFotos(){$('fotos').innerHTML=FOTOS.map((f,i)=>`<button data-foto="${i}" style="background-image:url('${fotoURL(i)}')" aria-label="Cambiar foto ${i+1}"><span>Foto ${i+1}</span></button>`).join('')}
+let fotoSlot=0;
+$('fotos').onclick=e=>{const b=e.target.closest('[data-foto]');if(!b)return;fotoSlot=+b.dataset.foto;$('fotoIn').click()};
+$('fotoIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const bmp=await createImageBitmap(f);const sz=640,s=Math.max(sz/bmp.width,sz/bmp.height);
+    const cv=document.createElement('canvas');cv.width=sz;cv.height=sz;cv.getContext('2d').drawImage(bmp,(sz-bmp.width*s)/2,(sz-bmp.height*s)/2,bmp.width*s,bmp.height*s);
+    const data=cv.toDataURL('image/jpeg',.8);
+    cfg.fotos=[...(cfg.fotos||[null,null,null])];cfg.fotos[fotoSlot]=data;renderFotos();render();queueCfg();say('Foto actualizada.');
+  }catch{say('No se pudo cargar esa foto. Prueba con otra imagen.')}
+};
+
+let mt;function say(t){$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)}
+
+/* ---------- dictado acumulativo, frase por frase ---------- */
+async function askClaude(prompt){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:cfg.model||'claude-haiku-5-5',max_tokens:800,messages:[{role:'user',content:prompt}]})});
+  if(!r.ok){const e=new Error('api');e.status=r.status;throw e}
+  const j=await r.json();const t=(j.content||[]).map(c=>c.text||'').join('');
+  const m=t.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null;
+}
+const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+let ctx={precio:null,seccion:'segundos',sub:'Bebidas',prev:''};
+const clean=c=>({entradas:c.entradas.filter(x=>!x.pv),segundos:c.segundos.filter(x=>!x.pv),otros:c.otros.filter(x=>!x.pv),taper:c.taper});
+
+function opsPrompt(text){
+  const c=clean(carta);
+  const anotada={entradas:c.entradas.map(e=>e.nombre),segundos:c.segundos.map(s=>({nombre:s.nombre,precio:s.precio})),otros:c.otros.map(o=>({seccion:o.seccion,nombre:o.nombre,precio:o.precio})),taper:c.taper};
+  return `Anotas la carta del día (menú) de un restaurante en Huánuco, Perú, mientras el dueño la dicta por voz, frase por frase. El reconocimiento de voz puede haber cambiado palabras.
+Recibes lo que ya está anotado, el contexto de lo que se venía dictando y la frase NUEVA. Devuelve SOLO un JSON:
+{"ops":[...],"precio_actual":number|null,"seccion_actual":"entradas"|"segundos"|"otros","sub_actual":"Bebidas"}
+
+Operaciones posibles en "ops":
+{"op":"add","seccion":"entradas"|"segundos"|"otros","nombre":"...","precio":number|null,"sub":"Bebidas"}
+{"op":"remove","nombre":"nombre exacto como está anotado"}
+{"op":"update","nombre":"nombre exacto como está anotado","nuevo_nombre":"(opcional)","precio":number}
+{"op":"taper","precio":number}
+{"op":"clear"}   (solo si pide explícitamente empezar de cero o una carta nueva)
+
+Reglas:
+- Solo conviertes la frase NUEVA. Lo anotado se conserva siempre; nunca lo vuelvas a agregar. Si un plato ya anotado se menciona con otro precio, usa update.
+- Corrige palabras mal reconocidas por el plato peruano más probable, con tildes, solo la primera letra en mayúscula ("lomo salteado"→"Lomo saltado", "igado"→"Hígado", "frijoles"→"frejoles", "bróster"→"broster", "chicharrón de bota"→"Chicharrón de pota", "pacha manca"→"Pachamanca", "a la cuvana"→"Arroz a la cubana"). El acompañamiento va dentro del nombre ("Milanesa con papas fritas").
+- Precios en soles como número: "ocho"→8, "nueve cincuenta"/"nueve con cincuenta"→9.5.
+- Un segundo sin precio en la frase usa precio_actual del contexto. Si la frase solo anuncia un precio ("ahora los de ocho", "a diez soles") no agregues nada: devuelve ops vacío y el nuevo precio_actual.
+- "Entradas" (sin precio) van a entradas; bebidas, refrescos y postres con precio aparte van a otros con "sub". Mantén seccion_actual hasta que el dueño cambie de sección; en cuanto menciona un precio de menú después de las entradas, ya está dictando segundos.
+- Órdenes: "quita/saca/borra/ya no hay X" → remove; "cambia/sube/baja X a N" → update; "táper a uno cincuenta" → taper 1.5.
+- Si la frase no trae platos ni órdenes (muletillas, saludos), ops vacío. No inventes nada.
+
+Ya anotado:
+${JSON.stringify(anotada)}
+
+Contexto: precio_actual=${ctx.precio??'null'}, seccion_actual=${ctx.seccion}, sub_actual=${ctx.sub}, frase anterior="${ctx.prev.replace(/"/g,"'")}"
+
+Frase NUEVA:
+"""${text}"""`;
+}
+
+const W={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50};
+function wordsPrice(p){const ws=p.split(' ');const i=ws.findIndex(w=>W[w]!=null);if(i<0)return null;let v=W[ws[i]];const r=ws.slice(i+1).filter(w=>w!=='con'&&w!=='y');if(r[0]&&W[r[0]]>=10&&W[r[0]]%10===0)v+=W[r[0]]/100;return{v,name:ws.slice(0,i).join(' ')}}
+const CMD=/^(quita|quitale|saca|borra|elimina|ya no hay|cambia|sube|baja|nueva carta|empez|borra todo)/;
+/* traducción local (instantánea y de respaldo): frase → operaciones */
+function localOps(text){
+  const ops=[],c={...ctx};const t=plain(text);
+  if(/nueva carta|empez\w* de (cero|nuevo)|borra todo/.test(t))return{ops:[{op:'clear'}],ctx:c};
+  const tm=t.match(/taper\D*?(\d+(?:[ .]\d+)?|un|uno|dos)\b(?:\s*(cincuenta))?/);
+  if(tm){ops.push({op:'taper',precio:(num(W[tm[1]]??tm[1].replace(' ','.'))||0)+(tm[2]?.5:0)});return{ops,ctx:c}}
+  const rm=t.match(/^(?:quita(?:le)?|saca|borra|elimina|ya no hay)\s+(?:el |la |los |las )?(.+)/);
+  if(rm){ops.push({op:'remove',nombre:rm[1]});return{ops,ctx:c}}
+  for(const ch of text.split(/[\n;:.]+|,(?!\d)|\by\b/i)){
+    let p=plain(ch);if(!p)continue;
+    if(/entrad/.test(p)){c.seccion='entradas';p=p.replace(/.*entradas?/,'').trim()}
+    if(/segund|menu/.test(p)){c.seccion='segundos';p=p.replace(/.*(segundos?|menu)( a| de)?/,'').trim()}
+    const sm=p.match(/(bebidas?|refrescos?|postres?)/);if(sm){c.seccion='otros';c.sub=cap(sm[1].replace(/s$/,''))+'s';p=p.replace(/.*(bebidas?|refrescos?|postres?)/,'').trim()}
+    let price=null;const dm=p.match(/(\d+(?:[.,]\d{1,2})?)/);
+    if(dm){price=num(dm[1]);p=p.replace(dm[0],'')}else{const w=wordsPrice(p);if(w){price=w.v;p=w.name}}
+    p=p.replace(/\b(ahora|los|las|de|a|soles?|cuesta|precio|el|la)\s*$/g,'').replace(/^(ahora )?(los |las )?(de |a )?/,'').trim();
+    p=p.replace(/\b(a|soles?)$/,'').trim();
+    if(price!=null&&c.seccion==='entradas')c.seccion='segundos';
+    if(price!=null&&!p){c.precio=price;continue}
+    if(!p||p.length<3)continue;
+    if(c.seccion==='entradas')ops.push({op:'add',seccion:'entradas',nombre:cap(p)});
+    else if(c.seccion==='otros')ops.push({op:'add',seccion:'otros',sub:c.sub,nombre:cap(p),precio:price});
+    else{if(price!=null)c.precio=price;ops.push({op:'add',seccion:'segundos',nombre:cap(p),precio:price??c.precio})}
+  }
+  return{ops,ctx:c};
+}
+function find(name,secs=['segundos','entradas','otros']){
+  const n=plain(name);if(!n)return null;
+  for(const s of secs){const i=carta[s].findIndex(o=>!o.pv&&plain(o.nombre)===n);if(i>=0)return{s,i}}
+  for(const s of secs){const i=carta[s].findIndex(o=>!o.pv&&(plain(o.nombre).includes(n)||n.includes(plain(o.nombre))));if(i>=0)return{s,i}}
+  return null;
+}
+function apply(ops,pvId){
+  let n=0;
+  for(const o of ops||[]){
+    if(!o||typeof o!=='object')continue;
+    if(o.op==='clear'){carta=EMPTY();n++;continue}
+    if(o.op==='taper'){const v=num(o.precio);if(v!=null){carta.taper=v;n++}continue}
+    if(o.op==='remove'){const f=find(o.nombre);if(f){carta[f.s].splice(f.i,1);n++}continue}
+    if(o.op==='update'){const f=find(o.nombre);if(f){const it=carta[f.s][f.i];if(o.nuevo_nombre)it.nombre=cap(o.nuevo_nombre);if(o.precio!=null&&'precio' in it)it.precio=num(o.precio);n++}continue}
+    if(o.op==='add'){
+      const s=['entradas','segundos','otros'].includes(o.seccion)?o.seccion:'segundos';const nombre=cap(o.nombre);if(!nombre)continue;
+      const f=pvId?null:find(nombre,[s]);
+      if(f&&plain(carta[s][f.i].nombre)===plain(nombre)){if(s!=='entradas'&&o.precio!=null){carta[s][f.i].precio=num(o.precio);n++}continue}
+      const it=s==='entradas'?{nombre,detalle:''}:s==='segundos'?{nombre,precio:num(o.precio),detalle:''}:{seccion:cap(o.sub||'Bebidas'),nombre,precio:num(o.precio)};
+      if(pvId)it.pv=pvId;carta[s].push(it);n++;
+    }
+  }
+  return n;
+}
+const dropPv=id=>['entradas','segundos','otros'].forEach(s=>carta[s]=carta[s].filter(o=>o.pv!==id));
+
+/* registro visible de frases */
+const logEl=$('log');let seq=0;
+function logAdd(text){const li=document.createElement('li');li.className='wait';li.innerHTML='<span></span><b>Agregando…</b>';li.firstChild.textContent='“'+text+'”';logEl.prepend(li);while(logEl.children.length>5)logEl.lastChild.remove();return li}
+function logDone(li,n){li.className=n?'ok':'';li.lastChild.textContent=n?`✓ ${n} ${n===1?'cambio':'cambios'}`:'Sin cambios'}
+
+let edPending=false;
+function refresh(){render();if(ed.contains(document.activeElement))edPending=true;else renderEd()}
+ed.addEventListener('focusout',()=>setTimeout(()=>{if(edPending&&!ed.contains(document.activeElement)){edPending=false;renderEd()}},0));
+
+let queue=Promise.resolve();
+function processPhrase(text,live){
+  text=String(text||'').trim();if(!text)return;
+  if(isSample){snap();carta=EMPTY();isSample=false}
+  const id=++seq,li=logAdd(text);
+  if(live&&!CMD.test(plain(text))){const loc=localOps(text);if(apply(loc.ops.filter(o=>o.op==='add'),id))refresh()}
+  queue=queue.then(async()=>{
+    let res=null;
+    if(cfg.key){try{res=await askClaude(opsPrompt(text))}catch(e){if(e.status===401){say('La clave de Claude no es válida. Revísala en Ajustes.');}}}
+    let next;
+    if(res&&Array.isArray(res.ops)){next={...ctx,precio:num(res.precio_actual)??ctx.precio,seccion:['entradas','segundos','otros'].includes(res.seccion_actual)?res.seccion_actual:ctx.seccion,sub:res.sub_actual?cap(res.sub_actual):ctx.sub}}
+    else{const loc=localOps(text);res={ops:loc.ops};next=loc.ctx}
+    dropPv(id);snap();const n=apply(res.ops);
+    ctx={...next,prev:text};dirty=true;refresh();queueSave();logDone(li,n);
+  }).catch(()=>{dropPv(id);refresh();li.className='';li.lastChild.textContent='No se entendió'});
+}
+
+$('goBtn').onclick=()=>{const t=$('dict').value.trim();if(!t)return say('Escribe o dicta algo primero.');$('dict').value='';processPhrase(t,false)};
+$('dict').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('goBtn').click()}});
+
+/* ---------- micrófono ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,want=false;
+function mkRec(){
+  const r=new SR();r.lang='es-PE';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){$('live').textContent='';processPhrase(x[0].transcript,true)}else interim+=x[0].transcript}if(interim)$('live').textContent=interim};
+  r.onstart=()=>micUI(true);
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;$('kbHint').hidden=false;say('Sin permiso de micrófono: actívalo en el navegador o usa el dictado del teclado.')}};
+  r.onend=()=>{$('live').textContent='';if(want){try{r.start();return}catch{}}micUI(false)};
+  return r;
+}
+$('micBtn').onclick=()=>{
+  if(!SR){$('kbHint').hidden=false;$('dict').focus();return}
+  if(listening||want){want=false;rec?.stop();micUI(false);return}
+  want=true;rec=rec||mkRec();try{rec.start()}catch{}
+};
+function micUI(on){listening=on;$('micBtn').classList.toggle('on',on);$('micBtn').setAttribute('aria-label',on?'Detener dictado':'Empezar a dictar');$('micTitle').textContent=on?'Te escucho… sigue dictando':'Dicta la carta de hoy'}
+
+/* ---------- guardado ---------- */
+let saveT,cfgT;
+const LS=k=>'cartavoz:'+k;
+function store(k,v){try{localStorage.setItem(LS(k),JSON.stringify(v))}catch{}}
+function load(k){try{return JSON.parse(localStorage.getItem(LS(k)))}catch{return null}}
+function hs(t,ok){$('hSave').textContent=t;$('hSave').classList.toggle('ok',!!ok)}
+function queueSave(){if(isSample)return;clearTimeout(saveT);hs('Guardando…');saveT=setTimeout(()=>{
+  const doc={fecha:KEY,carta:clean(carta),ctx:{precio:ctx.precio,seccion:ctx.seccion,sub:ctx.sub},actualizado:Date.now()};store('dia:'+KEY,doc);
+  hs('Guardado '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),true);history()},400)}
+addEventListener('pagehide',()=>{if(!isSample)store('dia:'+KEY,{fecha:KEY,carta:clean(carta),ctx:{precio:ctx.precio,seccion:ctx.seccion,sub:ctx.sub},actualizado:Date.now()})});
+function queueCfg(){clearTimeout(cfgT);cfgT=setTimeout(()=>{try{localStorage.setItem(LS('cfg'),JSON.stringify(cfg))}catch{say('No hay espacio para guardar esa foto; usa una más liviana.')}},500)}
+function applyDay(d){if(!d?.carta||dirty)return;carta=norm(d.carta);if(d.ctx)ctx={...ctx,...d.ctx,prev:''};isSample=false;render();renderEd();hs('Carta de hoy cargada',true)}
+async function history(){
+  const ul=$('hist');
+  try{const rows=Object.keys(localStorage).filter(k=>k.startsWith(LS('dia:'))).map(k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}).filter(Boolean).filter(d=>d.fecha&&d.fecha!==KEY).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,21);
+    if(!rows.length){ul.innerHTML='<li><small>Aún no hay cartas de otros días.</small></li>';return}
+    ul.innerHTML=rows.map((r,i)=>{const n=(r.carta?.entradas?.length||0)+(r.carta?.segundos?.length||0);return `<li><span>${esc(fmtDay(r.fecha))}<br><small>${n} platos</small></span><button class="btn" data-h="${i}">Usar hoy</button></li>`}).join('');
+    ul.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;snap();carta=norm(rows[+b.dataset.h].carta);isSample=false;dirty=true;render();renderEd();queueSave();say('Copiada la carta de '+fmtDay(rows[+b.dataset.h].fecha)+'. Dicta los cambios de hoy.');scrollTo({top:0,behavior:'smooth'})};
+  }catch{ul.innerHTML='<li><small>No se pudo leer el historial.</small></li>'}
+}
+
+/* ---------- descargar / copiar ---------- */
+function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+$('dlBtn').onclick=async()=>{
+  const b=$('dlBtn');b.disabled=true;b.textContent='Preparando imagen…';
+  try{
+    await loadH2C();await document.fonts?.ready;
+    const wrap=document.createElement('div');wrap.className='shot';const cl=el.cloneNode(true);cl.style.transform='none';cl.querySelectorAll('.pv').forEach(n=>n.classList.remove('pv'));wrap.appendChild(cl);document.body.appendChild(wrap);
+    const cv=await html2canvas(cl,{scale:2,width:1131,height:1600,backgroundColor:'#fef2e6',logging:false});wrap.remove();
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const name=`carta-${(cfg.nombre||'restaurante').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')}-${KEY}.png`;
+    let done=false;
+    const file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare?.({files:[file]})&&/android|iphone|ipad/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:'Carta del día'});done=true}catch(e){if(e.name==='AbortError')done=true}}
+    if(!done&&!/iphone|ipad/i.test(navigator.userAgent)){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done=true;say('Imagen descargada.')}
+    if(!done){$('ovImg').src=URL.createObjectURL(blob);$('ov').classList.add('on')}
+  }catch{say('No se pudo generar la imagen. Inténtalo otra vez.')}
+  finally{b.disabled=false;b.textContent='Descargar imagen'}
+};
+$('ovClose').onclick=()=>{$('ov').classList.remove('on');URL.revokeObjectURL($('ovImg').src)};
+$('cpBtn').onclick=async()=>{
+  const c=carta,L=[`*${cfg.titulo||'MENÚ'}* · ${fmtDay(KEY)}`,''];
+  if(c.entradas.length){L.push('*Entradas*');c.entradas.forEach(e=>L.push('• '+e.nombre));L.push('')}
+  const g={};c.segundos.forEach(s=>(g[s.precio??'—']=g[s.precio??'—']||[]).push(s.nombre));
+  Object.keys(g).sort((a,b)=>(+a||1e9)-(+b||1e9)).forEach(p=>{L.push(`*Menú desde S/ ${p==='—'?'—':fix2(+p)}*`);g[p].forEach(n=>L.push('• '+n));L.push('')});
+  c.otros.forEach(o=>L.push(`${o.nombre}${o.precio!=null?' — S/ '+fix2(o.precio):''}`));
+  const t=c.taper??num(cfg.taper);if(t!=null)L.push('',`Menú para llevar tiene un adicional de S/ ${fix2(t)} por el taper`);
+  try{await navigator.clipboard.writeText(L.join('\n').replace(/\n{3,}/g,'\n\n'));say('Texto copiado, listo para WhatsApp.')}catch{say('No se pudo copiar en este navegador.')}
+};
+
+/* ---------- arranque ---------- */
+function start(saved){
+  const c=load('cfg');if(c)cfg={...cfg,...c};
+  if(saved?.c){carta=norm(saved.c);isSample=!!saved.sample;dirty=!saved.sample;if(saved.cfg)cfg={...cfg,...saved.cfg};$('dict').value=saved.t||''}
+  else{const l=load('dia:'+KEY);if(l?.carta){carta=norm(l.carta);isSample=false;if(l.ctx)ctx={...ctx,...l.ctx}}}
+  fillCfg();render();renderEd();$('hDate').textContent=fmtDay(KEY);
+  $('sKey').value=cfg.key||'';
+}
+start({});
+
+history();
+if(!SR)$('kbHint').hidden=false;
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
